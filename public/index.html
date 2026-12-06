@@ -33,65 +33,96 @@
         </div>
       </div>
 
-      <!-- New Chat Button -->
-      <button class="new-chat-pill" id="newSessionBtn" data-tooltip="New Chat">
+      <button class="new-chat-pill" id="newSessionBtn" data-tooltip="New Chat" aria-label="New Chat">
         <i class="fa-solid fa-plus"></i>
         <span class="expand-only">New Chat</span>
       </button>
 
-      <!-- Workspace Sections -->
-      <nav class="sidebar-nav">
-        <span class="nav-group-label expand-only">WORKSPACE</span>
+      <nav class="sidebar-nav" aria-label="Workspace modules">
+        <span class="nav-group-label expand-only">MODULES</span>
 
-        <button class="nav-item active" data-view="chat" data-tooltip="Study Chat">
+        <button class="nav-item active" data-view="dashboard" data-tooltip="Dashboard" aria-label="Dashboard">
+          <div class="nav-icon"><i class="fa-solid fa-house"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Dashboard</strong>
+            <small>Your learning overview</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="simple-chat" data-tooltip="Simple Chat" aria-label="Simple Chat">
           <div class="nav-icon"><i class="fa-solid fa-comment-dots"></i></div>
           <div class="nav-text expand-only">
-            <strong>Study Chat</strong>
-            <small>Ask &amp; learn</small>
+            <strong>Simple Chat</strong>
+            <small>Persistent study conversations</small>
           </div>
         </button>
 
-        <button class="nav-item" data-view="quizzes" data-tooltip="Tests & Quizzes">
-          <div class="nav-icon"><i class="fa-solid fa-trophy"></i></div>
+        <button class="nav-item" data-view="ai-lab" data-tooltip="AI Lab" aria-label="AI Lab">
+          <div class="nav-icon"><i class="fa-solid fa-flask"></i></div>
           <div class="nav-text expand-only">
-            <strong>Tests &amp; Quizzes</strong>
-            <small id="quizCountLabel">Past scores &amp; retakes</small>
+            <strong>AI Lab</strong>
+            <small>Coming in a future phase</small>
           </div>
         </button>
 
-        <button class="nav-item" data-view="notes" data-tooltip="Uploaded PDFs & Notes">
-          <div class="nav-icon"><i class="fa-solid fa-file-pdf"></i></div>
+        <button class="nav-item" data-view="academic-tracker" data-tooltip="Academic Tracker" aria-label="Academic Tracker">
+          <div class="nav-icon"><i class="fa-solid fa-graduation-cap"></i></div>
           <div class="nav-text expand-only">
-            <strong>PDFs &amp; Notes</strong>
-            <small id="notesCountLabel">Summaries &amp; files</small>
+            <strong>Academic Tracker</strong>
+            <small>Coming in a future phase</small>
           </div>
         </button>
 
-        <button class="nav-item" data-view="revision" data-tooltip="Revision Planner">
+        <button class="nav-item" data-view="roadmap" data-tooltip="Skill & Course Roadmap" aria-label="Skill & Course Roadmap">
+          <div class="nav-icon"><i class="fa-solid fa-route"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Skill &amp; Course Roadmap</strong>
+            <small>Coming in a future phase</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="wellness" data-tooltip="Health & Wellness" aria-label="Health & Wellness">
+          <div class="nav-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Health &amp; Wellness</strong>
+            <small>Coming in a future phase</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="career" data-tooltip="Resume & Career Studio" aria-label="Resume & Career Studio">
+          <div class="nav-icon"><i class="fa-solid fa-briefcase"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Resume &amp; Career Studio</strong>
+            <small>Coming in a future phase</small>
+          </div>
+        </button>
+
+        <button class="nav-item" data-view="revision" data-tooltip="Revision Planner" aria-label="Revision Planner">
           <div class="nav-icon"><i class="fa-solid fa-calendar-check"></i></div>
           <div class="nav-text expand-only">
-            <strong>Revision Plan</strong>
-            <small>Study checklists</small>
+            <strong>Revision Planner</strong>
+            <small>Coming in a future phase</small>
           </div>
         </button>
 
-        <!-- Recents Icon (Only visible when collapsed) -->
-        <button class="nav-item collapse-only" id="recentsRailBtn" data-tooltip="Recent Chats">
-          <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        <button class="nav-item" data-view="settings" data-tooltip="Settings" aria-label="Settings">
+          <div class="nav-icon"><i class="fa-solid fa-gear"></i></div>
+          <div class="nav-text expand-only">
+            <strong>Settings</strong>
+            <small>Coming in a future phase</small>
+          </div>
         </button>
       </nav>
 
-      <!-- Recents Expanded List -->
       <div class="recents-expanded expand-only">
-        <span class="nav-group-label">RECENTS</span>
+        <span class="nav-group-label">RECENT CHATS</span>
         <div class="history-list" id="historyList"></div>
       </div>
 
-      <!-- Footer Session Pill -->
       <div class="sidebar-footer">
-        <div class="session-pill" title="Active Session">
+        <div class="session-pill" title="Signed-in account">
           <span class="pulse-indicator"></span>
-          <span class="expand-only" id="sessionIdDisplay">sess_...</span>
+          <span class="expand-only" id="sessionUserLabel">Account</span>
         </div>
       </div>
     </aside>
@@ -107,14 +138,14 @@
           </div>
           <span class="divider-slash">/</span>
           <div class="view-indicator" id="activeViewPill">
-            <i class="fa-solid fa-comment-dots"></i>
-            <span>Study Chat</span>
+            <i class="fa-solid fa-house"></i>
+            <span>Dashboard</span>
           </div>
         </div>
 
         <div class="topbar-actions">
           <div class="status-chip" id="backendStatus">
-            <span class="chip-dot"></span> Demo Mode
+          <span class="chip-dot"></span> Secure Workspace
           </div>
 
           <button id="openAuthBtn" class="topbar-auth-btn" onclick="handleAuthBtnClick()">
@@ -124,115 +155,513 @@
         </div>
       </header>
 
-      <!-- ==================== VIEW 1: GEMINI-STYLE MINIMAL CHAT ==================== -->
-      <section class="workspace-view active" id="view-chat">
+      <section class="workspace-view active vault-view dashboard-view" id="view-dashboard">
+        <div class="dashboard-container">
+          <div class="dashboard-hero">
+            <div class="dashboard-hero-copy">
+              <span class="dashboard-eyebrow">YOUR LEARNING WORKSPACE</span>
+              <h1>Make progress, one session at a time.</h1>
+              <p>Pick up a saved conversation or start a focused study chat.</p>
+            </div>
+            <button type="button" class="glow-action-btn" id="dashboardNewChatBtn">
+              <i class="fa-solid fa-plus"></i> Start a chat
+            </button>
+          </div>
+
+          <div class="dashboard-metrics">
+            <article class="dashboard-metric">
+              <span>Saved conversations</span>
+              <strong id="dashboardChatCount">0</strong>
+              <small>Private to your account</small>
+            </article>
+            <article class="dashboard-metric">
+              <span>Most recent activity</span>
+              <strong id="dashboardLastActive">No chats yet</strong>
+              <small>Your latest saved study session</small>
+            </article>
+            <article class="dashboard-metric"><span>Documents</span><strong id="dashboardDocuments">0</strong><small>Private to your account</small></article>
+            <article class="dashboard-metric"><span>Quiz attempts</span><strong id="dashboardQuizAttempts">0</strong><small id="dashboardQuizAverage">No submitted quizzes yet</small></article>
+            <article class="dashboard-metric"><span>Weak concepts</span><strong id="dashboardWeakConcepts">0</strong><small>From your quiz answer history</small></article>
+            <article class="dashboard-metric"><span>Due revisions</span><strong id="dashboardDueRevisions">0</strong><small id="dashboardRoadmapProgress">No active roadmap</small></article>
+          </div>
+
+          <section class="dashboard-recent-panel">
+            <div class="dashboard-panel-heading"><div><h2>Quick launch</h2><p>Open any workspace module.</p></div></div>
+            <div class="dashboard-quick-launch">
+              <button type="button" class="deep-link-btn" data-open-view="simple-chat">Simple Chat</button>
+              <button type="button" class="deep-link-btn" data-open-view="ai-lab">AI Lab</button>
+              <button type="button" class="deep-link-btn" data-open-view="academic-tracker">Academic Tracker</button>
+              <button type="button" class="deep-link-btn" data-open-view="roadmap">Skill &amp; Course Roadmap</button>
+              <button type="button" class="deep-link-btn" data-open-view="wellness">Health &amp; Wellness</button>
+              <button type="button" class="deep-link-btn" data-open-view="career">Resume &amp; Career Studio</button>
+              <button type="button" class="deep-link-btn" data-open-view="revision">Revision Planner</button>
+              <button type="button" class="deep-link-btn" data-open-view="settings">Settings</button>
+            </div>
+          </section>
+
+          <section class="dashboard-recent-panel">
+            <div class="dashboard-panel-heading"><div><h2>Latest wellbeing check-in</h2><p>Visible only to you. No check-in data is shared with other AI tools.</p></div></div>
+            <p id="dashboardWellnessCheckIn" class="dashboard-empty-state">No check-ins yet.</p>
+          </section>
+
+          <section class="dashboard-recent-panel">
+            <div class="dashboard-panel-heading">
+              <div>
+                <h2>Recent conversations</h2>
+                <p>Your saved chats are ready when you are.</p>
+              </div>
+              <button type="button" class="deep-link-btn" data-open-view="simple-chat">Open Simple Chat</button>
+            </div>
+            <div id="dashboardRecentChats" class="dashboard-recent-list">
+              <p class="dashboard-empty-state">Sign in to view your saved conversations.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="workspace-view simple-chat-view" id="view-simple-chat">
+        <div class="simple-chat-header">
+          <div>
+            <span class="dashboard-eyebrow">STUDY WORKSPACE</span>
+            <h1 id="activeChatTitle">Simple Chat</h1>
+          </div>
+          <div class="chat-management">
+            <label class="chat-select-wrap" for="chatSelect">
+              <i class="fa-regular fa-message"></i>
+              <select id="chatSelect" aria-label="Select a saved conversation">
+                <option value="">Select a conversation</option>
+              </select>
+            </label>
+            <button type="button" class="chat-management-btn" id="renameChatBtn" title="Rename conversation" disabled>
+              <i class="fa-solid fa-pen"></i><span>Rename</span>
+            </button>
+            <button type="button" class="chat-management-btn danger" id="deleteChatBtn" title="Delete conversation" disabled>
+              <i class="fa-solid fa-trash"></i><span>Delete</span>
+            </button>
+          </div>
+        </div>
+
         <div class="chat-scroll-area" id="chatFeed">
-          <!-- Center Welcome -->
           <div class="minimal-hero" id="welcomeScreen">
             <div class="gem-orb">
               <i class="fa-solid fa-wand-magic-sparkles"></i>
             </div>
-            <h1>Hello, ready to study?</h1>
-            <p>Upload a PDF with <strong>+</strong> or ask anything below.</p>
+            <h1>What would you like to learn?</h1>
+            <p>Ask a question, explore an idea, or add a document as context.</p>
           </div>
-
-          <!-- Conversation Feed -->
           <div class="messages-container" id="messagesContainer"></div>
         </div>
 
-        <!-- Gemini-Style Rounded Pill Composer -->
         <div class="gemini-composer-dock">
           <div class="attached-file-tray" id="attachmentsBar" style="display: none;"></div>
-
-          <!-- Plus (+) Action Popover Menu -->
           <div class="plus-popover" id="plusPopover">
             <label class="popover-option">
               <i class="fa-solid fa-file-arrow-up"></i>
-              <span>Upload PDF / TXT Notes</span>
-              <input type="file" id="notesFileInput" accept=".pdf,.txt" hidden />
+              <span>Use a document as context</span>
+              <input type="file" id="notesFileInput" accept=".pdf,.txt,.md" hidden />
             </label>
-            <button type="button" class="popover-option quick-action" data-action="summary">
-              <i class="fa-solid fa-align-left"></i>
-              <span>Summarize Notes</span>
-            </button>
-            <button type="button" class="popover-option quick-action" data-action="quiz">
-              <i class="fa-solid fa-circle-question"></i>
-              <span>Generate MCQ Test</span>
-            </button>
-            <button type="button" class="popover-option quick-action" data-action="revision">
-              <i class="fa-solid fa-calendar-day"></i>
-              <span>Create Revision Plan</span>
-            </button>
           </div>
 
-          <!-- Rounded Pill Box -->
           <div class="gemini-pill-bar">
-            <button type="button" class="plus-circle-btn" id="plusMenuBtn" title="Upload PDF or Quick Actions">
+            <button type="button" class="plus-circle-btn" id="plusMenuBtn" title="Add a document as context" aria-label="Add a document as context">
               <i class="fa-solid fa-plus"></i>
             </button>
-
             <textarea
               id="studyPromptInput"
               rows="1"
-              placeholder="Ask AI Study Buddy anything or paste your notes..."
+              placeholder="Message AI Study Buddy..."
+              aria-label="Message"
             ></textarea>
-
-            <button type="button" class="send-circle-btn" id="sendStudyBtn" title="Send Message">
+            <button type="button" class="send-circle-btn" id="sendStudyBtn" title="Send message" aria-label="Send message">
               <i class="fa-solid fa-arrow-up"></i>
             </button>
           </div>
-
-          <p class="ai-disclaimer">
-            AI Study Buddy can make mistakes. Verify important exam concepts with your notes.
-          </p>
+          <p class="ai-disclaimer">AI responses can be inaccurate. Verify important information.</p>
         </div>
       </section>
 
-      <!-- ==================== VIEW 2: TESTS & QUIZZES VAULT ==================== -->
-      <section class="workspace-view vault-view" id="view-quizzes">
-        <div class="vault-container">
-          <div class="vault-header">
+      <section class="workspace-view ai-lab-view" id="view-ai-lab">
+        <div class="ai-lab-page">
+          <header class="ai-lab-heading">
             <div>
-              <h2><i class="fa-solid fa-trophy"></i> Tests &amp; Quizzes</h2>
-              <p>All your attempted tests, scores, and practice quizzes.</p>
+              <span class="dashboard-eyebrow">DOCUMENT &amp; TEXT TOOLS</span>
+              <h1>AI Lab</h1>
+              <p>Turn your study material into clear, structured learning resources.</p>
             </div>
-            <button class="glow-action-btn" onclick="switchView('chat')">
-              <i class="fa-solid fa-plus"></i> New Test
-            </button>
+          </header>
+
+          <div class="ai-lab-layout">
+            <aside class="ai-lab-library-panel">
+              <div class="ai-lab-section-heading">
+                <div>
+                  <h2>My Document Library</h2>
+                  <p>Your private, reusable study documents.</p>
+                </div>
+                <label class="ai-lab-upload-btn" for="aiLabFileInput">
+                  <i class="fa-solid fa-arrow-up-from-bracket"></i><span>Upload</span>
+                </label>
+                <input type="file" id="aiLabFileInput" accept=".pdf,.txt,.md" hidden />
+              </div>
+              <label class="ai-lab-field-label" for="aiLabDocumentSelect">Selected document</label>
+              <select id="aiLabDocumentSelect" class="ai-lab-document-select" aria-label="Select a document">
+                <option value="">Choose a document</option>
+              </select>
+              <div id="aiLabDocumentList" class="ai-lab-document-list">
+                <p class="ai-lab-muted">Sign in to load your document library.</p>
+              </div>
+              <p class="ai-lab-library-note"><i class="fa-solid fa-lock"></i> Documents are private to your account.</p>
+            </aside>
+
+            <div class="ai-lab-tools">
+              <div class="ai-lab-tool-tabs" role="tablist" aria-label="AI Lab tools">
+                <button type="button" class="ai-lab-tool-tab active" role="tab" aria-selected="true" data-ai-tool="summarize-text">Text Summary</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="summarize-pdf">PDF Summary</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="pdf-chat">PDF Chat</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="generate-notes">Generate Notes</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="generate-flashcards">Flashcards</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="generate-question-paper">Question Paper</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="analyze-pyq">PYQ Analyzer</button>
+                <button type="button" class="ai-lab-tool-tab" role="tab" aria-selected="false" data-ai-tool="generate-quiz">Quiz Generator</button>
+              </div>
+
+              <div class="ai-lab-tool-panel">
+                <form id="aiLabTextForm" class="ai-lab-form active" data-ai-form="summarize-text">
+                  <label for="aiLabTextInput">Text to summarize</label>
+                  <textarea id="aiLabTextInput" rows="7" maxlength="100000" placeholder="Paste your notes, reading, or study material here..." required></textarea>
+                  <div class="ai-lab-form-footer">
+                    <span>Up to 100,000 characters</span>
+                    <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Summarize text</button>
+                  </div>
+                </form>
+
+                <form id="aiLabPdfSummaryForm" class="ai-lab-form" data-ai-form="summarize-pdf" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-regular fa-file-pdf"></i>
+                    <div><h2>Chapter and topic overview</h2><p>Select a PDF from My Document Library to build a structured summary.</p></div>
+                  </div>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Summarize selected PDF</button>
+                </form>
+
+                <form id="aiLabPdfChatForm" class="ai-lab-form" data-ai-form="pdf-chat" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-comments"></i>
+                    <div><h2>Ask about your PDF</h2><p>Answers are grounded in the selected document and cite page markers when available.</p></div>
+                  </div>
+                  <label for="aiLabQuestionInput">Your question</label>
+                  <textarea id="aiLabQuestionInput" rows="3" maxlength="6000" placeholder="What would you like to understand?" required></textarea>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-paper-plane"></i> Ask about PDF</button>
+                </form>
+
+                <form id="aiLabNotesForm" class="ai-lab-form" data-ai-form="generate-notes" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-list-check"></i>
+                    <div><h2>Structured study notes</h2><p>Create organized sections, definitions, examples, and exam-oriented points from a selected document.</p></div>
+                  </div>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate notes</button>
+                </form>
+
+                <form id="aiLabFlashcardForm" class="ai-lab-form" data-ai-form="generate-flashcards" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <div><h2>Flashcard Studio</h2><p>Create a saved deck from a selected document, pasted study text, or a topic.</p></div>
+                  </div>
+                  <label for="aiLabFlashcardText">Study text <span>(optional when a document or topic is selected)</span></label>
+                  <textarea id="aiLabFlashcardText" rows="4" maxlength="100000" placeholder="Paste source text, or leave empty to use a selected document or topic..."></textarea>
+                  <div class="ai-lab-field-grid">
+                    <div><label for="aiLabFlashcardTopic">Topic</label><input id="aiLabFlashcardTopic" type="text" maxlength="500" placeholder="e.g. Cell division" /></div>
+                    <div><label for="aiLabCardType">Card type</label><select id="aiLabCardType"><option value="mixed">Mixed</option><option value="concept">Concept</option><option value="definition">Definition</option><option value="qa">Q&amp;A</option><option value="formula">Formula</option></select></div>
+                    <div><label for="aiLabCardCount">Cards</label><input id="aiLabCardCount" type="number" min="1" max="50" value="10" required /></div>
+                  </div>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate flashcards</button>
+                </form>
+
+                <form id="aiLabPaperForm" class="ai-lab-form" data-ai-form="generate-question-paper" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <div><h2>Practice Question Paper</h2><p>Generate original practice questions, never represented as verified official past-exam questions.</p></div>
+                  </div>
+                  <div class="ai-lab-field-grid">
+                    <div><label for="aiLabPaperSubject">Subject</label><input id="aiLabPaperSubject" type="text" maxlength="500" required placeholder="e.g. Biology" /></div>
+                    <div><label for="aiLabPaperTopic">Topics <span>(optional)</span></label><input id="aiLabPaperTopic" type="text" maxlength="500" placeholder="e.g. Genetics, cell division" /></div>
+                  </div>
+                  <label for="aiLabPaperText">Study source <span>(optional when a document or topic is selected)</span></label>
+                  <textarea id="aiLabPaperText" rows="3" maxlength="100000" placeholder="Paste source material, or choose a document above..."></textarea>
+                  <div class="ai-lab-field-grid">
+                    <div><label for="aiLabPaperMarks">Total marks</label><input id="aiLabPaperMarks" type="number" min="10" max="300" value="50" required /></div>
+                    <div><label for="aiLabPaperDuration">Duration (minutes)</label><input id="aiLabPaperDuration" type="number" min="10" max="240" value="60" required /></div>
+                    <div><label for="aiLabPaperQuestions">Questions</label><input id="aiLabPaperQuestions" type="number" min="1" max="60" value="10" required /></div>
+                    <div><label for="aiLabPaperSections">Sections</label><input id="aiLabPaperSections" type="number" min="1" max="6" value="2" required /></div>
+                  </div>
+                  <label class="ai-lab-checkbox"><input id="aiLabAnswerKey" type="checkbox" checked /> Include an answer key</label>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate practice paper</button>
+                </form>
+
+                <form id="aiLabPyqForm" class="ai-lab-form" data-ai-form="analyze-pyq" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-chart-column"></i>
+                    <div><h2>Previous-Year Question Analyzer</h2><p>Analyze evidence in your supplied papers. Study priorities are not predictions.</p></div>
+                  </div>
+                  <label for="aiLabPyqDocuments">Past-paper documents <span>(select one or more)</span></label>
+                  <select id="aiLabPyqDocuments" class="ai-lab-document-select" multiple size="4" aria-label="Select past-paper documents"></select>
+                  <label for="aiLabPyqText">Or paste past-paper text</label>
+                  <textarea id="aiLabPyqText" rows="5" maxlength="100000" placeholder="Paste past questions and papers for evidence-based analysis..."></textarea>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-chart-column"></i> Analyze past papers</button>
+                </form>
+
+                <form id="aiLabQuizForm" class="ai-lab-form" data-ai-form="generate-quiz" hidden>
+                  <div class="ai-lab-form-intro">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <div><h2>Quiz Generator</h2><p>Build a private practice quiz from a topic, your document, saved notes, or current weak concepts.</p></div>
+                  </div>
+                  <label for="aiLabQuizSourceType">Quiz source</label>
+                  <select id="aiLabQuizSourceType" class="ai-lab-document-select">
+                    <option value="topic">Study topic</option>
+                    <option value="document">Selected document</option>
+                    <option value="notes">Saved AI Lab notes</option>
+                    <option value="weak_concepts">Current weak concepts</option>
+                  </select>
+                  <div id="aiLabQuizTopicField">
+                    <label for="aiLabQuizTopic">Topic</label>
+                    <input id="aiLabQuizTopic" type="text" maxlength="500" placeholder="e.g. Cell division" />
+                  </div>
+                  <div id="aiLabQuizNotesField" hidden>
+                    <label for="aiLabQuizNotes">Saved notes</label>
+                    <select id="aiLabQuizNotes" class="ai-lab-document-select"></select>
+                  </div>
+                  <div id="aiLabQuizWeakField" hidden>
+                    <label for="aiLabQuizWeakTopic">Optional topic filter</label>
+                    <input id="aiLabQuizWeakTopic" type="text" maxlength="500" placeholder="Leave empty to include all weak concepts" />
+                  </div>
+                  <p id="aiLabQuizDocumentHint" class="ai-lab-muted" hidden>Choose a document in My Document Library to use it as quiz source.</p>
+                  <div class="ai-lab-field-grid">
+                    <div><label for="aiLabQuizCount">Questions</label><input id="aiLabQuizCount" type="number" min="1" max="30" value="10" required /></div>
+                    <div><label for="aiLabQuizMode">Mode</label><select id="aiLabQuizMode" class="ai-lab-document-select"><option value="practice">Practice</option><option value="exam">Timed exam</option></select></div>
+                    <div id="aiLabQuizDurationField" hidden><label for="aiLabQuizDuration">Time (minutes)</label><input id="aiLabQuizDuration" type="number" min="1" max="240" value="20" /></div>
+                  </div>
+                  <button class="glow-action-btn" type="submit"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate quiz</button>
+                </form>
+              </div>
+
+              <div id="aiLabFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+              <section class="ai-lab-result-panel quiz-saved-panel">
+                <header class="ai-lab-section-heading">
+                  <div><h2>Saved quizzes</h2><p>Resume a quiz or review prior attempts.</p></div>
+                  <select id="aiLabSavedQuizSelect" class="ai-lab-document-select" aria-label="Choose a saved quiz"><option value="">No saved quizzes</option></select>
+                </header>
+              </section>
+              <section id="aiLabQuizPlayer" class="ai-lab-result-panel ai-lab-quiz-player" aria-live="polite" hidden>
+                <header class="ai-lab-result-header">
+                  <div><span class="dashboard-eyebrow">QUIZ PLAYER</span><h2 id="aiLabQuizTitle">Quiz</h2></div>
+                  <div class="ai-lab-quiz-meta"><span id="aiLabQuizProgress"></span><strong id="aiLabQuizTimer"></strong></div>
+                </header>
+                <div id="aiLabQuizContent"></div>
+                <div class="ai-lab-quiz-controls">
+                  <button type="button" class="chat-management-btn" id="aiLabQuizPrevious">Previous</button>
+                  <button type="button" class="chat-management-btn" id="aiLabQuizNext">Next</button>
+                  <button type="button" class="glow-action-btn" id="aiLabQuizSubmit">Submit answers</button>
+                  <button type="button" class="chat-management-btn" id="aiLabQuizRetake" hidden>Retake quiz</button>
+                </div>
+                <section id="aiLabQuizAttempts" class="ai-lab-quiz-attempts" aria-label="Quiz attempt history"></section>
+              </section>
+              <section id="flashcardStudyPanel" class="flashcard-study-panel" hidden aria-label="Flashcard study deck">
+                <header class="ai-lab-section-heading">
+                  <div><span class="dashboard-eyebrow">FLASHCARD STUDIO</span><h2>Study a saved deck</h2></div>
+                  <select id="aiLabSavedDeckSelect" class="ai-lab-document-select" aria-label="Choose a saved flashcard deck"></select>
+                </header>
+                <div class="flashcard-progress"><div><span id="aiLabDeckProgressLabel">0 of 0 reviewed</span><span id="aiLabDeckCounts">0 known · 0 to review</span></div><div class="flashcard-progress-track"><span id="aiLabDeckProgressBar"></span></div></div>
+                <div id="aiLabFlashcard" class="flashcard-face" role="button" tabindex="0" aria-label="Flashcard. Activate to reveal the answer.">
+                  <span id="aiLabFlashcardFaceLabel" class="dashboard-eyebrow">QUESTION</span>
+                  <p id="aiLabFlashcardFaceText"></p>
+                  <small>Click or press Enter to flip</small>
+                </div>
+                <div class="flashcard-controls">
+                  <button type="button" class="chat-management-btn" id="aiLabPreviousCard">Previous</button>
+                  <span id="aiLabCardPosition">0 / 0</span>
+                  <button type="button" class="chat-management-btn" id="aiLabNextCard">Next</button>
+                  <button type="button" class="chat-management-btn flashcard-status-btn" data-card-status="known">Mark known</button>
+                  <button type="button" class="chat-management-btn flashcard-status-btn" data-card-status="needs_revision">Needs revision</button>
+                </div>
+              </section>
+              <section id="aiLabResultPanel" class="ai-lab-result-panel" aria-live="polite" hidden>
+                <header class="ai-lab-result-header">
+                  <div><span class="dashboard-eyebrow">AI LAB RESULT</span><h2 id="aiLabResultTitle">Result</h2></div>
+                  <div class="ai-lab-result-actions">
+                    <button type="button" class="chat-management-btn" id="aiLabCopyBtn"><i class="fa-regular fa-copy"></i><span>Copy</span></button>
+                    <button type="button" class="chat-management-btn" id="aiLabMarkdownBtn"><i class="fa-solid fa-download"></i><span>Markdown</span></button>
+                    <button type="button" class="chat-management-btn" id="aiLabTextBtn"><i class="fa-solid fa-download"></i><span>Text</span></button>
+                    <button type="button" class="chat-management-btn" id="aiLabPrintBtn" hidden><i class="fa-solid fa-print"></i><span>Print</span></button>
+                  </div>
+                </header>
+                <div id="aiLabSourceBadges" class="ai-lab-source-badges"></div>
+                <div id="aiLabResultContent" class="ai-lab-result-content"></div>
+              </section>
+
+              <section class="ai-lab-history-panel">
+                <div class="ai-lab-section-heading">
+                  <div><h2>Recent AI Lab History</h2><p>Your successfully generated results are saved to your account.</p></div>
+                </div>
+                <div id="aiLabHistoryList" class="ai-lab-history-list">
+                  <p class="ai-lab-muted">Sign in to view your AI Lab history.</p>
+                </div>
+              </section>
+            </div>
           </div>
-          <div class="cards-grid" id="quizVaultGrid"></div>
         </div>
       </section>
-
-      <!-- ==================== VIEW 3: UPLOADED PDFs & NOTES ==================== -->
-      <section class="workspace-view vault-view" id="view-notes">
-        <div class="vault-container">
-          <div class="vault-header">
-            <div>
-              <h2><i class="fa-solid fa-file-pdf"></i> PDFs &amp; Notes Library</h2>
-              <p>Your uploaded study PDFs and AI-generated summaries.</p>
-            </div>
-            <button class="glow-action-btn" onclick="switchView('chat')">
-              <i class="fa-solid fa-upload"></i> Upload PDF
-            </button>
+      <section class="workspace-view vault-view learning-view" id="view-academic-tracker">
+        <div class="learning-page">
+          <header class="learning-heading">
+            <div><span class="dashboard-eyebrow">YOUR STUDY PROGRESS</span><h1>Academic Tracker</h1><p>Review your real quiz activity and concept mastery.</p></div>
+            <button type="button" class="chat-management-btn" id="academicRefreshBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+          </header>
+          <div id="academicFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+          <div class="academic-metrics">
+            <article class="dashboard-metric"><span>Quiz attempts</span><strong id="academicAttemptCount">0</strong><small>Across your saved quizzes</small></article>
+            <article class="dashboard-metric"><span>Average score</span><strong id="academicAverageScore">—</strong><small id="academicAverageNote">No submitted quizzes yet</small></article>
+            <article class="dashboard-metric"><span>Concepts mastered</span><strong id="academicMasteredCount">0</strong><small>Based on repeated performance</small></article>
           </div>
-          <div class="cards-grid" id="notesVaultGrid"></div>
+          <div class="learning-grid">
+            <section class="ai-lab-result-panel learning-card">
+              <div class="ai-lab-section-heading"><div><h2>Score trend</h2><p>Most recent 20 attempts, in chronological order.</p></div></div>
+              <div id="academicScoreTrend" class="academic-score-chart"></div>
+            </section>
+            <section class="ai-lab-result-panel learning-card">
+              <div class="ai-lab-section-heading"><div><h2>Concept mastery</h2><p>Practice recommendations reflect your answer history.</p></div></div>
+              <div id="academicConcepts" class="academic-concept-columns"></div>
+              <button type="button" class="glow-action-btn" id="academicPracticeWeakBtn">Practice weak concepts</button>
+            </section>
+          </div>
+          <section class="ai-lab-result-panel learning-card">
+            <div class="ai-lab-section-heading"><div><h2>Topic performance</h2><p>Accuracy across your submitted quiz answers.</p></div></div>
+            <div id="academicTopicPerformance" class="academic-topic-list"></div>
+          </section>
         </div>
       </section>
-
-      <!-- ==================== VIEW 4: REVISION PLANNER ==================== -->
-      <section class="workspace-view vault-view" id="view-revision">
-        <div class="vault-container">
-          <div class="vault-header">
-            <div>
-              <h2><i class="fa-solid fa-calendar-check"></i> Revision Planner</h2>
-              <p>Interactive study roadmaps generated from your chapters.</p>
+      <section class="workspace-view vault-view learning-view" id="view-roadmap">
+        <div class="learning-page">
+          <header class="learning-heading">
+            <div><span class="dashboard-eyebrow">PERSONALIZED LEARNING PLAN</span><h1>Skill &amp; Course Roadmap</h1><p>Turn a learning goal into a practical plan and track progress as you go.</p></div>
+          </header>
+          <div class="learning-grid roadmap-layout">
+            <section class="ai-lab-tool-panel roadmap-form-panel">
+              <div class="ai-lab-section-heading"><div><h2>Create a roadmap</h2><p>Plans are generated from your goal and weekly schedule.</p></div></div>
+              <form id="roadmapForm" class="ai-lab-form active">
+                <label for="roadmapGoal">Learning goal</label><input id="roadmapGoal" type="text" maxlength="500" required placeholder="e.g. Build practical frontend skills" />
+                <label for="roadmapSubject">Subject or skill</label><input id="roadmapSubject" type="text" maxlength="250" required placeholder="e.g. Web development" />
+                <div class="ai-lab-field-grid">
+                  <div><label for="roadmapExperienceLevel">Experience level</label><select id="roadmapExperienceLevel" class="ai-lab-document-select"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
+                  <div><label for="roadmapDuration">Weeks</label><input id="roadmapDuration" type="number" min="1" max="52" value="8" required /></div>
+                  <div><label for="roadmapHours">Hours per week</label><input id="roadmapHours" type="number" min="1" max="60" value="5" required /></div>
+                </div>
+                <label for="roadmapExperience">Current experience <span>(optional)</span></label><textarea id="roadmapExperience" rows="3" maxlength="2000" placeholder="Share relevant skills or context."></textarea>
+                <button type="submit" class="glow-action-btn"><i class="fa-solid fa-route"></i> Generate roadmap</button>
+              </form>
+              <div id="roadmapFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+              <div class="ai-lab-section-heading roadmap-list-heading"><div><h2>Saved roadmaps</h2></div></div>
+              <div id="roadmapList" class="roadmap-list"></div>
+            </section>
+            <div class="roadmap-detail-column">
+              <section id="roadmapDetail" class="ai-lab-result-panel learning-card" hidden></section>
+              <section id="roadmapSuggestions" class="ai-lab-result-panel learning-card" hidden></section>
             </div>
-            <button class="glow-action-btn" onclick="switchView('chat')">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> New Plan
-            </button>
           </div>
-          <div class="cards-grid" id="revisionVaultGrid"></div>
+        </div>
+      </section>
+      <section class="workspace-view vault-view learning-view" id="view-wellness">
+        <div class="phaseb-page">
+          <header class="learning-heading"><div><span class="dashboard-eyebrow">PERSONAL WELLBEING</span><h1>Health &amp; Wellness</h1><p>Optional, beginner-friendly wellbeing tools. This is not medical care or a substitute for professional support.</p></div></header>
+          <div class="phaseb-grid">
+            <section class="ai-lab-tool-panel phaseb-panel">
+              <div class="ai-lab-section-heading"><div><h2>Your preferences</h2><p>Every question is optional. Leave fields blank if you prefer.</p></div></div>
+              <form id="wellnessProfileForm" class="ai-lab-form active">
+                <label for="wellnessGoal">Optional wellbeing goal</label><textarea id="wellnessGoal" rows="2" maxlength="500" placeholder="For example, take a short screen break during long study sessions."></textarea>
+                <label for="wellnessCategory">Preferred activity category</label><select id="wellnessCategory" class="ai-lab-document-select"><option value="both">Both</option><option value="physical">Physical</option><option value="mental">Mental</option></select>
+                <button type="submit" class="glow-action-btn">Save preferences</button>
+              </form>
+              <form id="wellnessReminderForm" class="ai-lab-form active">
+                <label class="phaseb-checkbox"><input type="checkbox" id="wellnessReminderEnabled" /> Enable in-tab reminders</label>
+                <div class="ai-lab-field-grid">
+                  <div><label for="wellnessReminderCategory">Category</label><select id="wellnessReminderCategory" class="ai-lab-document-select"><option value="physical">Physical</option><option value="mental">Mental</option><option value="both">Both</option></select></div>
+                  <div><label for="wellnessReminderInterval">Interval</label><select id="wellnessReminderInterval" class="ai-lab-document-select"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></div>
+                  <div><label for="wellnessQuietStart">Quiet hours start</label><input id="wellnessQuietStart" type="time" value="22:00" /></div>
+                  <div><label for="wellnessQuietEnd">Quiet hours end</label><input id="wellnessQuietEnd" type="time" value="08:00" /></div>
+                </div>
+                <button type="button" class="chat-management-btn" id="wellnessNotificationPermission">Notification permission</button>
+                <button type="submit" class="glow-action-btn">Save reminders</button>
+                <p id="wellnessReminderStatus" class="phaseb-note">Reminders are active only while this app tab is open.</p>
+              </form>
+            </section>
+            <section class="ai-lab-tool-panel phaseb-panel">
+              <div class="ai-lab-section-heading"><div><h2>Quick check-in</h2><p>Choose a mood if you want to record one. Journaling is optional.</p></div></div>
+              <form id="wellnessLogForm" class="ai-lab-form active">
+                <label for="wellnessMood">Mood</label><select id="wellnessMood" class="ai-lab-document-select" required><option value="">Choose one</option><option>Happy</option><option>Motivated</option><option>Relaxed</option><option>Tired</option><option>Stressed</option><option>Overwhelmed</option></select>
+                <label for="wellnessJournal">Optional private note</label><textarea id="wellnessJournal" rows="4" maxlength="2000" placeholder="Only save what you are comfortable recording."></textarea>
+                <button type="submit" class="glow-action-btn">Save check-in</button>
+              </form>
+              <div id="wellnessFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+              <div class="phaseb-note"><strong>Supportive, not clinical</strong><p>These activities are optional and are not diagnosis, therapy, or medical advice. If distress feels overwhelming, consider contacting someone you trust or a qualified professional.</p></div>
+            </section>
+          </div>
+          <section class="ai-lab-result-panel phaseb-panel">
+            <div class="ai-lab-section-heading"><div><h2>Beginner-friendly activities</h2><p>Try only what feels comfortable; stop at any time.</p></div></div>
+            <div id="wellnessActivities" class="phaseb-card-grid"></div>
+          </section>
+          <div class="phaseb-grid">
+            <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Your past 7 days</h2><p>Only saved mood check-ins are shown.</p></div></div><div id="wellnessWeeklyMood" class="phaseb-list"></div></section>
+            <section class="ai-lab-tool-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Supportive companion</h2><p>Share only what you choose in this message. Stored profile, journal, and mood history are not sent.</p></div></div><form id="wellnessCompanionForm" class="ai-lab-form active"><label for="wellnessCompanionMessage">Message</label><textarea id="wellnessCompanionMessage" rows="3" maxlength="2000" required></textarea><button type="submit" class="glow-action-btn">Send message</button></form><div id="wellnessCompanionResult" class="phaseb-note" aria-live="polite"></div></section>
+          </div>
+        </div>
+      </section>
+      <section class="workspace-view vault-view learning-view" id="view-career">
+        <div class="phaseb-page">
+          <header class="learning-heading"><div><span class="dashboard-eyebrow">CAREER PREPARATION</span><h1>Resume &amp; Career Studio</h1><p>Review a resume against a role description and build a structured, ATS-friendly draft.</p></div></header>
+          <section class="ai-lab-tool-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Resume analysis</h2><p>Use a saved PDF or upload a PDF. Do not include information you do not want processed.</p></div></div>
+            <form id="careerAnalyzeForm" class="ai-lab-form active">
+              <label for="careerResumeSelect">Saved PDF resume</label><select id="careerResumeSelect" class="ai-lab-document-select"><option value="">Choose a saved PDF</option></select>
+              <label for="careerResumeUpload">Or upload a PDF resume</label><input id="careerResumeUpload" type="file" accept=".pdf,application/pdf" />
+              <label for="careerJobDescription">Job description</label><textarea id="careerJobDescription" rows="7" maxlength="20000" required></textarea>
+              <button type="submit" class="glow-action-btn">Analyze resume</button>
+            </form>
+            <div id="careerFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+            <div id="careerAnalysisResult" class="phaseb-result"></div>
+          </section>
+          <div class="phaseb-grid">
+            <section class="ai-lab-tool-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Resume draft</h2><p>Drafts are private to your account. Experience, education, and projects use JSON arrays.</p></div></div>
+              <label for="resumeDraftSelect">Saved drafts</label><select id="resumeDraftSelect" class="ai-lab-document-select"><option value="">New draft</option></select>
+              <label for="resumeDraftTitle">Draft title</label><input id="resumeDraftTitle" maxlength="150" value="Resume draft" />
+              <div class="ai-lab-field-grid">
+                <div><label for="resumeFullName">Full name</label><input id="resumeFullName" maxlength="300" /></div><div><label for="resumeEmail">Email</label><input id="resumeEmail" maxlength="300" /></div>
+                <div><label for="resumePhone">Phone</label><input id="resumePhone" maxlength="300" /></div><div><label for="resumeLocation">Location</label><input id="resumeLocation" maxlength="300" /></div>
+              </div>
+              <label for="resumeHeadline">Headline</label><input id="resumeHeadline" maxlength="1000" />
+              <label for="resumeSummary">Summary</label><textarea id="resumeSummary" rows="3" maxlength="4000"></textarea>
+              <label for="resumeSkills">Skills (one per line)</label><textarea id="resumeSkills" rows="3" maxlength="4000"></textarea>
+              <label for="resumeExperienceJson">Experience JSON</label><textarea id="resumeExperienceJson" rows="5" spellcheck="false" placeholder='[{"role":"","company":"","location":"","startDate":"","endDate":"","bullets":[]}]'></textarea>
+              <label for="resumeEducationJson">Education JSON</label><textarea id="resumeEducationJson" rows="4" spellcheck="false" placeholder='[{"degree":"","institution":"","year":"","details":""}]'></textarea>
+              <label for="resumeProjectsJson">Projects JSON</label><textarea id="resumeProjectsJson" rows="4" spellcheck="false" placeholder='[{"name":"","description":"","technologies":[],"url":""}]'></textarea>
+              <div class="phaseb-actions"><button type="button" class="glow-action-btn" id="resumeSaveDraft">Save draft</button><button type="button" class="chat-management-btn" id="resumePreviewBtn">Refresh preview</button><button type="button" class="chat-management-btn" id="resumeExportBtn">Copy plain text</button><button type="button" class="chat-management-btn" id="resumeMarkdownExportBtn">Export Markdown</button><button type="button" class="chat-management-btn" id="resumePrintBtn">Print / Save PDF</button></div>
+              <div id="resumeDraftFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+            </section>
+            <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>ATS-friendly preview</h2><p>Preview uses only the fields in your draft.</p></div></div><div id="resumePreview" class="resume-preview"></div></section>
+          </div>
+          <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Recent resume analyses</h2></div></div><div id="careerAnalysisHistory" class="phaseb-list"></div></section>
+        </div>
+      </section>
+      <section class="workspace-view vault-view learning-view" id="view-revision">
+        <div class="phaseb-page">
+          <header class="learning-heading"><div><span class="dashboard-eyebrow">SPACED REPETITION</span><h1>Revision Planner</h1><p>Review reminders are generated only from your saved learning activity.</p></div><button type="button" class="glow-action-btn" id="revisionGenerateBtn">Build revision plan</button></header>
+          <div id="revisionFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div>
+          <div class="phaseb-grid"><section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Due now</h2><p>Overdue and today's pending reviews.</p></div></div><div id="revisionDue" class="phaseb-list"></div></section><section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Upcoming</h2><p>Scheduled future reviews.</p></div></div><div id="revisionUpcoming" class="phaseb-list"></div></section></div>
+          <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Completed reviews</h2><p>Completing reviews advances the interval through 1, 3, 7, and 14 days.</p></div></div><div id="revisionCompleted" class="phaseb-list"></div></section>
+        </div>
+      </section>
+      <section class="workspace-view vault-view learning-view" id="view-settings">
+        <div class="phaseb-page">
+          <header class="learning-heading"><div><span class="dashboard-eyebrow">PREFERENCES &amp; PRIVACY</span><h1>Settings</h1><p>Manage your account session and module-specific privacy actions.</p></div></header>
+          <div class="phaseb-grid">
+            <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Account</h2><p>Signed-in account details.</p></div></div><div id="settingsAccount" class="phaseb-list">Sign in to view account details.</div><button type="button" class="chat-management-btn" data-open-view="wellness">Notification preferences</button></section>
+            <section class="ai-lab-result-panel phaseb-panel"><div class="ai-lab-section-heading"><div><h2>Wellness data privacy</h2><p>This action removes only your wellness profile, reminders, and check-ins. Other modules are not affected.</p></div></div><button type="button" class="chat-management-btn danger" id="settingsDeleteWellness">Delete my wellness data</button><div id="settingsFeedback" class="ai-lab-feedback" role="status" aria-live="polite"></div></section>
+          </div>
         </div>
       </section>
     </main>
@@ -305,7 +734,7 @@
 
         <!-- OTP Verification Form -->
         <form id="authOtpForm" class="auth-form" style="display: none;" onsubmit="handleOtpSubmit(event)">
-          <p class="auth-otp-hint">Enter the 6-digit verification code sent to your Gmail (or check terminal):</p>
+          <p class="auth-otp-hint">Enter the 6-digit verification code sent to your email:</p>
           <input type="text" id="authOtpCode" class="auth-otp-input" maxlength="6" placeholder="000000" required />
           <button type="submit" class="auth-primary-btn success">Verify &amp; Complete Sign Up</button>
         </form>
@@ -315,6 +744,15 @@
     </div>
   </div>
 
+  <script src="js/modules/chat.js"></script>
+  <script src="js/modules/ai-lab.js"></script>
+  <script src="js/modules/academic.js"></script>
+  <script src="js/modules/roadmap.js"></script>
+  <script src="js/modules/dashboard.js"></script>
+  <script src="js/modules/wellness.js"></script>
+  <script src="js/modules/career.js"></script>
+  <script src="js/modules/revision.js"></script>
+  <script src="js/modules/settings.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
