@@ -38,16 +38,61 @@ function getAIClient() {
 }
 
 async function callGemini(contents, config = {}, maxAttempts = 2) {
-  const client = getAIClient();
-  const response = await withGeminiRetry(
-    () => client.models.generateContent({
-      model: PRIMARY_MODEL,
-      contents,
-      config,
-    }),
-    maxAttempts
-  );
-  return extractGeminiText(response);
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    const error = new Error("Gemini is not configured on this server.");
+    error.code = "GEMINI_API_KEY_MISSING";
+    throw error;
+  }
+
+  const normalizedContents = typeof contents === "string"
+    ? [{ role: "user", parts: [{ text: contents }] }]
+    : contents;
+
+  const { systemInstruction, ...restConfig } = config || {};
+  const body = { contents: normalizedContents };
+  if (systemInstruction) {
+    body.systemInstruction = typeof systemInstruction === "string"
+      ? { parts: [{ text: systemInstruction }] }
+      : systemInstruction;
+  }
+  if (Object.keys(restConfig).length > 0) {
+    body.generationConfig = restConfig;
+  }
+
+  const models = [PRIMARY_MODEL, "gemini-3.5-flash"];
+  let lastError;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          console.error("Gemini HTTP Error:", model, res.status, JSON.stringify(data));
+          const err = new Error(data?.error?.message || "Gemini API error");
+          err.status = res.status;
+          throw err;
+        }
+        return extractGeminiText(data);
+      } catch (error) {
+        lastError = error;
+        if (error?.status === 503 || error?.status === 429) {
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        break;
+      }
+    }
+  }
+  throw lastError || new Error("AI provider request failed.");
 }
 
 function toGeminiContents(messages) {
