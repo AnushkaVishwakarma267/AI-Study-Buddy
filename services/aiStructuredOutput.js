@@ -43,7 +43,10 @@ function extractGeminiText(response) {
     throw aiError('GEMINI_RESPONSE_TRUNCATED', 'Gemini reached the output token limit.');
   }
 
-  const text = typeof response?.text === 'string' ? response.text.trim() : '';
+  const restText = response?.candidates?.[0]?.content?.parts
+    ?.map((part) => typeof part?.text === 'string' ? part.text : '')
+    .join('');
+  const text = typeof response?.text === 'string' ? response.text.trim() : restText?.trim() || '';
   if (!text) throw aiError('GEMINI_EMPTY_RESPONSE', 'Gemini returned an empty response.');
   return text;
 }
