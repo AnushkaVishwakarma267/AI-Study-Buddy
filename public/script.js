@@ -1,42 +1,22 @@
 // ==================== APP STATE & VAULTS ====================
 const state = {
-  activeView: 'chat',
+  activeView: 'dashboard',
   sessionId: 'sess_' + Math.random().toString(36).substring(2, 9),
+  conversationId: null,
+  accountId: null,
+  accountLoadGeneration: 0,
+  messages: [],
+  isSending: false,
+  isLoadingConversation: false,
   uploadedNotesName: null,
-  sessions: JSON.parse(localStorage.getItem('studybuddy_sessions') || '[]'),
-  quizVault: JSON.parse(localStorage.getItem('studybuddy_quizzes') || JSON.stringify([
-    {
-      id: 'q_sample_1',
-      title: 'Node.js & Express Basics',
-      source: 'Sample Deck',
-      score: '2 / 2',
-      date: 'Today',
-      questions: [
-        { question: 'Where should API keys be stored safely?', options: ['Frontend JS', '.env file', 'HTML meta tag'], answerIndex: 1 },
-        { question: 'Which middleware handles PDF uploads in Express?', options: ['multer', 'cors', 'dotenv'], answerIndex: 0 }
-      ]
-    }
-  ])),
-  notesVault: JSON.parse(localStorage.getItem('studybuddy_notes') || JSON.stringify([
-    {
-      id: 'n_sample_1',
-      fileName: 'Express_Architecture.pdf',
-      date: 'Today',
-      summary: 'Express separates routing (routes/) from AI logic (services/) for clean, scalable backend design.'
-    }
-  ])),
-  revisionPlans: JSON.parse(localStorage.getItem('studybuddy_revisions') || JSON.stringify([
-    {
-      id: 'r_sample_1',
-      title: 'Backend 3-Day Sprint',
-      tasks: [
-        { text: 'Day 1: Setup Express server & static public folder', done: true },
-        { text: 'Day 2: Connect multer + pdf-parse for PDF notes', done: false },
-        { text: 'Day 3: Connect Gemini API for live AI responses', done: false }
-      ]
-    }
-  ]))
+  sessions: [],
+  quizVault: JSON.parse(localStorage.getItem('studybuddy_quizzes') || '[]'),
+  notesVault: JSON.parse(localStorage.getItem('studybuddy_notes') || '[]'),
+  revisionPlans: JSON.parse(localStorage.getItem('studybuddy_revisions') || '[]')
 };
+let currentAuthMode = 'login';
+let loggedInUser = null;
+let authConfigurationError = '';
 
 // ==================== DOM ELEMENTS ====================
 const sidebar = document.getElementById('sidebar');
@@ -56,13 +36,18 @@ const studyPromptInput = document.getElementById('studyPromptInput');
 const notesFileInput = document.getElementById('notesFileInput');
 const attachmentsBar = document.getElementById('attachmentsBar');
 const sendStudyBtn = document.getElementById('sendStudyBtn');
+const conversationTitle = document.getElementById('conversationTitle');
+const clearConversationBtn = document.getElementById('clearConversationBtn');
+const deleteConversationBtn = document.getElementById('deleteConversationBtn');
 
 const plusMenuBtn = document.getElementById('plusMenuBtn');
 const plusPopover = document.getElementById('plusPopover');
 
 // ==================== SIDEBAR EXPAND / COLLAPSE ====================
 toggleSidebarBtn.addEventListener('click', () => {
-  sidebar.classList.toggle('expanded');
+  if (!window.matchMedia('(max-width: 760px)').matches) {
+    sidebar.classList.toggle('expanded');
+  }
 });
 
 recentsRailBtn.addEventListener('click', () => {
@@ -70,23 +55,39 @@ recentsRailBtn.addEventListener('click', () => {
 });
 
 const viewMeta = {
+  dashboard: { icon: 'fa-house', label: 'Dashboard' },
   chat: { icon: 'fa-comment-dots', label: 'Study Chat' },
+  aiLab: { icon: 'fa-wand-magic-sparkles', label: 'AI Lab' },
+  academic: { icon: 'fa-chart-line', label: 'Academic Tracker' },
+  roadmap: { icon: 'fa-route', label: 'Skill Roadmap' },
+  wellness: { icon: 'fa-heart', label: 'Health & Wellness' },
+  career: { icon: 'fa-briefcase', label: 'Career Studio' },
+  revision: { icon: 'fa-calendar-check', label: 'Revision Planner' },
+  settings: { icon: 'fa-sliders', label: 'Settings' },
   quizzes: { icon: 'fa-trophy', label: 'Tests & Quizzes' },
-  notes: { icon: 'fa-file-pdf', label: 'PDFs & Notes' },
-  revision: { icon: 'fa-calendar-check', label: 'Revision Plan' }
+  notes: { icon: 'fa-file-pdf', label: 'PDFs & Notes' }
 };
 
 function switchView(viewName) {
+  if (!viewMeta[viewName] || !document.getElementById(`view-${viewName}`)) return;
   state.activeView = viewName;
   navItems.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
   workspaceViews.forEach(sec => sec.classList.toggle('active', sec.id === `view-${viewName}`));
 
   const meta = viewMeta[viewName];
-  activeViewPill.innerHTML = `<i class="fa-solid ${meta.icon}"></i><span>${meta.label}</span>`;
+  activeViewPill.innerHTML = `<i class="fa-solid ${meta.icon}" aria-hidden="true"></i><span>${meta.label}</span>`;
 
   if (viewName === 'quizzes') renderQuizVault();
   if (viewName === 'notes') renderNotesVault();
   if (viewName === 'revision') renderRevisionVault();
+
+  document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    if (btn.dataset.view === viewName) {
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
+  });
 }
 
 navItems.forEach(btn => {
@@ -124,12 +125,13 @@ notesFileInput.addEventListener('change', async (e) => {
   `;
 
   const formData = new FormData();
-  formData.append('sessionId', state.sessionId); // sessionId pehle append karein
+  formData.append('sessionId', state.sessionId);
   formData.append('notesFile', file);
 
   try {
     const res = await fetch(`/api/study/upload?sessionId=${encodeURIComponent(state.sessionId)}`, {
       method: 'POST',
+      headers: getLegacyAuthHeaders(),
       body: formData
     });
     const data = await res.json();
@@ -170,7 +172,11 @@ notesFileInput.addEventListener('change', async (e) => {
 // ==================== STUDY CHAT & ACTIONS ====================
 async function handleStudyRequest(promptText, actionType = 'chat') {
   const text = promptText.trim();
+  if (actionType === 'chat') {
+    return sendConversationMessage(text);
+  }
   if (!text && !state.uploadedNotesName) return;
+  if (state.isSending || state.isLoadingConversation) return;
 
   plusMenuBtn.classList.remove('active');
   plusPopover.classList.remove('open');
@@ -187,18 +193,19 @@ async function handleStudyRequest(promptText, actionType = 'chat') {
     actionType !== 'chat'
       ? (text ? `${actionLabels[actionType]}: ${text}` : actionLabels[actionType])
       : (text || `Uploaded ${state.uploadedNotesName}`);
+  const accountId = state.accountId;
 
   appendUserMessage(userDisplayMsg);
   studyPromptInput.value = '';
   studyPromptInput.style.height = 'auto';
 
-  saveSessionTitle(text || state.uploadedNotesName || actionLabels[actionType]);
   const loaderId = appendTypingLoader();
+  setChatBusy(true);
 
   try {
     const response = await fetch('/api/study/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getLegacyAuthHeaders() },
       body: JSON.stringify({
         sessionId: state.sessionId,
         prompt: text,
@@ -207,8 +214,9 @@ async function handleStudyRequest(promptText, actionType = 'chat') {
       })
     });
 
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || `Server returned ${response.status}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(getApiErrorMessage(data, response.status));
+    if (state.accountId !== accountId) return;
 
     markBackendLive();
     removeLoader(loaderId);
@@ -224,15 +232,17 @@ async function handleStudyRequest(promptText, actionType = 'chat') {
     }
   } catch (err) {
     removeLoader(loaderId);
-    appendAIMessage(
-      `<strong>Error:</strong> <code>${escapeHTML(err.message)}</code>`
-    );
+    if (state.accountId === accountId) {
+      appendChatError(err.message || 'The request could not be completed. Please try again.');
+    }
+  } finally {
+    setChatBusy(false);
   }
 }
 
 sendStudyBtn.addEventListener('click', () => handleStudyRequest(studyPromptInput.value, 'chat'));
 studyPromptInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     handleStudyRequest(studyPromptInput.value, 'chat');
   }
@@ -249,9 +259,9 @@ document.querySelectorAll('.quick-action').forEach(btn => {
     // Agar na PDF uploaded hai aur na topic likha hai, toh prompt focus karke hint dein
     if (!state.uploadedNotesName && !typedText) {
       const placeholders = {
-        summary: 'Kis topic ko summarize karna hai likhein (ya pehle + se PDF upload karein)...',
-        quiz: 'Kis topic par MCQ Test chahiye likhein (ya pehle + se PDF upload karein)...',
-        revision: 'Kis chapter/exam ka Revision Plan chahiye likhein (ya pehle + se PDF upload karein)...'
+        summary: 'Enter a topic to summarize, or upload a PDF using +...',
+        quiz: 'Enter a topic for your quiz, or upload a PDF using +...',
+        revision: 'Enter a chapter or exam, or upload a PDF using +...'
       };
       studyPromptInput.placeholder = placeholders[action];
       studyPromptInput.focus();
@@ -261,39 +271,507 @@ document.querySelectorAll('.quick-action').forEach(btn => {
     handleStudyRequest(typedText, action);
   });
 });
+
+async function requestApi(url, options = {}) {
+  const headers = { ...getLegacyAuthHeaders(), ...(options.headers || {}) };
+  if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  const response = await fetch(url, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(getApiErrorMessage(data, response.status));
+  return data;
+}
+
+function getApiErrorMessage(data, status) {
+  if (typeof data.error === 'string') return data.error;
+  if (typeof data.error?.message === 'string') return data.error.message;
+  return `The request failed (${status}). Please try again.`;
+}
+
+function createRequestId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return `xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    return (char === 'x' ? random : (random & 0x3) | 0x8).toString(16);
+  });
+}
+
+function setChatBusy(isBusy) {
+  state.isSending = isBusy;
+  sendStudyBtn.disabled = isBusy || state.isLoadingConversation;
+  sendStudyBtn.setAttribute('aria-busy', String(isBusy));
+  updateConversationControls();
+}
+
+function clearCurrentConversationView() {
+  state.messages = [];
+  state.uploadedNotesName = null;
+  attachmentsBar.replaceChildren();
+  attachmentsBar.style.display = 'none';
+  notesFileInput.value = '';
+  messagesContainer.replaceChildren();
+  welcomeScreen.style.display = 'block';
+  chatFeed.classList.remove('has-messages');
+}
+
+function appendChatError(message, retry = null) {
+  const row = document.createElement('div');
+  row.className = 'chat-error-row';
+  const text = document.createElement('p');
+  text.textContent = message;
+  row.appendChild(text);
+  if (retry?.requestId) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'message-action';
+    button.dataset.retryPrompt = retry.prompt;
+    button.dataset.requestId = retry.requestId;
+    button.dataset.messageAction = 'retry';
+    button.textContent = 'Retry';
+    row.appendChild(button);
+  } else if (retry?.messageId) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'message-action';
+    button.dataset.messageId = retry.messageId;
+    button.dataset.messageAction = 'retry-regenerate';
+    button.textContent = 'Retry';
+    row.appendChild(button);
+  }
+  messagesContainer.appendChild(row);
+  chatFeed.classList.add('has-messages');
+  scrollToBottom();
+}
+
+async function ensureConversation() {
+  if (state.conversationId) return;
+  const accountId = state.accountId;
+  const data = await requestApi('/api/study/conversations', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  if (state.accountId !== accountId) return;
+  state.conversationId = data.conversation.id;
+  state.sessions.unshift(data.conversation);
+  renderHistory();
+  updateConversationControls();
+}
+
+async function sendConversationMessage(prompt, options = {}) {
+  if (state.isSending || state.isLoadingConversation) return;
+  if (!loggedInUser) {
+    notifyAuthentication('Sign in to send messages and save your conversations.', 'info');
+    openAuthModal('login');
+    return;
+  }
+  const message = prompt.trim() || (state.uploadedNotesName
+    ? 'Please summarize the uploaded notes.'
+    : '');
+  if (!message) return;
+
+  const accountId = loggedInUser.id;
+  state.isSending = true;
+  setChatBusy(true);
+  plusMenuBtn.classList.remove('active');
+  plusPopover.classList.remove('open');
+
+  try {
+    await ensureConversation();
+    if (state.accountId !== accountId || !state.conversationId) return;
+    const conversationId = state.conversationId;
+    const requestId = options.requestId || createRequestId();
+    if (options.appendUser !== false) {
+      state.messages.push({
+        id: requestId,
+        role: 'user',
+        content: message,
+        createdAt: new Date().toISOString(),
+        requestId,
+      });
+      appendUserMessage(message, new Date().toISOString(), requestId);
+      studyPromptInput.value = '';
+      studyPromptInput.style.height = 'auto';
+    }
+
+    const loaderId = appendTypingLoader();
+    try {
+      const data = await requestApi('/api/study/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          conversationId,
+          requestId,
+          prompt: message,
+          hasNotes: Boolean(state.uploadedNotesName),
+          sessionId: state.sessionId,
+        }),
+      });
+      removeLoader(loaderId);
+      if (state.accountId !== accountId || state.conversationId !== conversationId) return;
+      state.messages = data.conversation.messages;
+      state.sessions = [
+        data.conversation,
+        ...state.sessions.filter((conversation) => conversation.id !== data.conversation.id),
+      ];
+      conversationTitle.textContent = data.conversation.title;
+      renderConversationMessages(state.messages);
+      renderHistory();
+      markBackendLive();
+    } catch (error) {
+      removeLoader(loaderId);
+      if (state.accountId !== accountId || state.conversationId !== conversationId) return;
+      appendChatError(
+        error.message || 'The AI request failed. Please try again.',
+        { requestId, prompt: message }
+      );
+    }
+  } catch (error) {
+    if (state.accountId === accountId) {
+      appendChatError(error.message || 'Unable to open a conversation. Please try again.');
+    }
+  } finally {
+    setChatBusy(false);
+  }
+}
+
+async function regenerateStudyResponse(messageId) {
+  if (state.isSending || state.isLoadingConversation || !state.conversationId) return;
+  if (!loggedInUser) {
+    openAuthModal('login');
+    return;
+  }
+  const conversationId = state.conversationId;
+  const accountId = state.accountId;
+  const originalMessage = state.messages.find(
+    (message) => message.id === messageId && message.role === 'user'
+  );
+  if (!originalMessage) return;
+
+  setChatBusy(true);
+  const loaderId = appendTypingLoader();
+  try {
+    const data = await requestApi('/api/study/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        conversationId,
+        regenerate: true,
+        userMessageId: messageId,
+        hasNotes: Boolean(state.uploadedNotesName),
+        sessionId: state.sessionId,
+      }),
+    });
+    removeLoader(loaderId);
+    if (state.accountId !== accountId || state.conversationId !== conversationId) return;
+    state.messages = data.conversation.messages;
+    state.sessions = [
+      data.conversation,
+      ...state.sessions.filter((conversation) => conversation.id !== data.conversation.id),
+    ];
+    renderConversationMessages(state.messages);
+    renderHistory();
+  } catch (error) {
+    removeLoader(loaderId);
+    if (state.accountId === accountId && state.conversationId === conversationId) {
+      appendChatError(error.message || 'The response could not be regenerated.', { messageId });
+    }
+  } finally {
+    setChatBusy(false);
+  }
+}
+
+window.regenerateStudyResponse = regenerateStudyResponse;
+window.retryStudyMessage = (prompt, requestId) =>
+  sendConversationMessage(prompt, { appendUser: false, requestId });
 // ==================== UI RENDERERS ====================
-function appendUserMessage(text) {
+function formatMessageTime(value) {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
+}
+
+function appendUserMessage(text, createdAt, messageId) {
   const row = document.createElement('div');
   row.className = 'msg-row user';
-  row.innerHTML = `<div class="msg-bubble">${escapeHTML(text)}</div>`;
+  if (messageId) row.dataset.messageId = messageId;
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  const content = document.createElement('div');
+  content.className = 'message-content';
+  content.textContent = text;
+  const time = document.createElement('time');
+  time.className = 'message-time';
+  time.textContent = formatMessageTime(createdAt);
+  bubble.append(content, time);
+  row.appendChild(bubble);
+  messagesContainer.appendChild(row);
+  welcomeScreen.style.display = 'none';
+  chatFeed.classList.add('has-messages');
+  scrollToBottom();
+}
+
+function appendAIMessage(
+  markdown,
+  sourceText = null,
+  actionType = null,
+  createdAt = null,
+  messageId = null,
+  regenerateUserMessageId = null
+) {
+  const row = document.createElement('div');
+  row.className = 'msg-row ai';
+  if (messageId) row.dataset.messageId = messageId;
+  const avatar = document.createElement('div');
+  avatar.className = 'msg-avatar';
+  avatar.innerHTML = '<i class="fa-solid fa-comment-dots" aria-hidden="true"></i>';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+
+  if (sourceText) {
+    const sourceBadge = document.createElement('div');
+    sourceBadge.className = 'sources-badge';
+    sourceBadge.textContent = sourceText;
+    bubble.appendChild(sourceBadge);
+  }
+
+  const content = document.createElement('div');
+  content.className = 'message-content';
+  renderMarkdown(content, markdown);
+  bubble.appendChild(content);
+
+  if (actionType === 'summary' || actionType === 'revision') {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.className = 'deep-link-btn';
+    link.dataset.view = actionType === 'summary' ? 'notes' : 'revision';
+    link.textContent = actionType === 'summary' ? 'Open PDFs & Notes →' : 'Open Revision Plan →';
+    bubble.appendChild(link);
+  }
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'message-toolbar';
+  const time = document.createElement('time');
+  time.className = 'message-time';
+  time.textContent = formatMessageTime(createdAt);
+  toolbar.appendChild(time);
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.className = 'message-action';
+  copyButton.dataset.messageAction = 'copy';
+  copyButton.setAttribute('aria-label', 'Copy response');
+  copyButton.textContent = 'Copy';
+  toolbar.appendChild(copyButton);
+
+  if (regenerateUserMessageId) {
+    const regenerateButton = document.createElement('button');
+    regenerateButton.type = 'button';
+    regenerateButton.className = 'message-action';
+    regenerateButton.dataset.messageAction = 'regenerate';
+    regenerateButton.dataset.messageId = regenerateUserMessageId;
+    regenerateButton.setAttribute('aria-label', 'Regenerate response');
+    regenerateButton.textContent = 'Regenerate';
+    toolbar.appendChild(regenerateButton);
+  }
+
+  bubble.appendChild(toolbar);
+  row.append(avatar, bubble);
   messagesContainer.appendChild(row);
   scrollToBottom();
 }
 
-function appendAIMessage(htmlContent, sourceText = null, actionType = null) {
-  const row = document.createElement('div');
-  row.className = 'msg-row ai';
-  const sourceBadge = sourceText
-    ? `<div class="sources-badge"><i class="fa-solid fa-book-bookmark"></i> ${escapeHTML(sourceText)}</div>`
-    : '';
+function appendInlineMarkdown(parent, text) {
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|~~[^~]+~~|\[[^\]]+\]\([^)]+\))/g;
+  let cursor = 0;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    parent.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+    const token = match[0];
+    if (token.startsWith('`')) {
+      const code = document.createElement('code');
+      code.textContent = token.slice(1, -1);
+      parent.appendChild(code);
+    } else if (token.startsWith('**') || token.startsWith('__')) {
+      const strong = document.createElement('strong');
+      appendInlineMarkdown(strong, token.slice(2, -2));
+      parent.appendChild(strong);
+    } else if (token.startsWith('~~')) {
+      const deleted = document.createElement('del');
+      appendInlineMarkdown(deleted, token.slice(2, -2));
+      parent.appendChild(deleted);
+    } else if (token.startsWith('*') || token.startsWith('_')) {
+      const emphasis = document.createElement('em');
+      appendInlineMarkdown(emphasis, token.slice(1, -1));
+      parent.appendChild(emphasis);
+    } else {
+      const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+      const linkTarget = linkMatch?.[2] || '';
+      try {
+        const url = new URL(linkTarget, window.location.origin);
+        if (linkMatch && ['http:', 'https:'].includes(url.protocol)) {
+          const anchor = document.createElement('a');
+          anchor.href = url.href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.textContent = linkMatch[1];
+          parent.appendChild(anchor);
+        } else {
+          parent.appendChild(document.createTextNode(token));
+        }
+      } catch {
+        parent.appendChild(document.createTextNode(token));
+      }
+    }
+    cursor = match.index + token.length;
+  }
+  parent.appendChild(document.createTextNode(text.slice(cursor)));
+}
 
-  let deepLink = '';
-  if (actionType === 'summary') {
-    deepLink = `<div style="margin-top:0.75rem;"><button class="deep-link-btn" onclick="switchView('notes')">Open PDFs & Notes →</button></div>`;
-  } else if (actionType === 'revision') {
-    deepLink = `<div style="margin-top:0.75rem;"><button class="deep-link-btn" onclick="switchView('revision')">Open Revision Plan →</button></div>`;
+function appendMarkdownBlocks(parent, markdown) {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  let paragraph = [];
+  let list = null;
+  let listType = '';
+  let quote = [];
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const element = document.createElement('p');
+    appendInlineMarkdown(element, paragraph.join(' '));
+    parent.appendChild(element);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!list) return;
+    parent.appendChild(list);
+    list = null;
+    listType = '';
+  };
+  const flushQuote = () => {
+    if (!quote.length) return;
+    const blockquote = document.createElement('blockquote');
+    appendInlineMarkdown(blockquote, quote.join(' '));
+    parent.appendChild(blockquote);
+    quote = [];
+  };
+
+  for (const line of lines) {
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      flushQuote();
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) {
+      flushParagraph();
+      flushList();
+      flushQuote();
+      const element = document.createElement(`h${heading[1].length + 1}`);
+      appendInlineMarkdown(element, heading[2]);
+      parent.appendChild(element);
+      continue;
+    }
+
+    const quoted = line.match(/^\s*>\s?(.*)$/);
+    if (quoted) {
+      flushParagraph();
+      flushList();
+      quote.push(quoted[1]);
+      continue;
+    }
+
+    const item = line.match(/^\s*(?:[-*+]\s+|(\d+)\.\s+)(.+)$/);
+    if (item) {
+      flushParagraph();
+      flushQuote();
+      const nextType = item[1] ? 'ol' : 'ul';
+      if (listType !== nextType) {
+        flushList();
+        list = document.createElement(nextType);
+        listType = nextType;
+      }
+      const listItem = document.createElement('li');
+      appendInlineMarkdown(listItem, item[2]);
+      list.appendChild(listItem);
+      continue;
+    }
+
+    flushList();
+    flushQuote();
+    paragraph.push(line);
+  }
+  flushParagraph();
+  flushList();
+  flushQuote();
+}
+
+function appendHighlightedCode(codeElement, codeText, language) {
+  const supportedLanguage = /^(javascript|js|typescript|ts|python|py|json|sql|css|html)$/i
+    .test(language);
+  if (!supportedLanguage) {
+    codeElement.textContent = codeText.replace(/\n$/, '');
+    return;
   }
 
-  row.innerHTML = `
-    <div class="msg-avatar"><i class="fa-solid fa-comment-dots"></i></div>
-    <div class="msg-bubble">
-      ${sourceBadge}
-      <div>${htmlContent}</div>
-      ${deepLink}
-    </div>
-  `;
-  messagesContainer.appendChild(row);
-  scrollToBottom();
+  const pattern = /(\/\/[^\n]*|--[^\n]*|#.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(?:const|let|var|function|return|if|else|for|while|class|new|async|await|import|from|export|default|def|print|True|False|None|true|false|null|undefined|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|CREATE|TABLE)\b|\b\d+(?:\.\d+)?\b/g;
+  const source = codeText.replace(/\n$/, '');
+  let cursor = 0;
+  let match;
+  while ((match = pattern.exec(source)) !== null) {
+    codeElement.appendChild(document.createTextNode(source.slice(cursor, match.index)));
+    const token = match[0];
+    const span = document.createElement('span');
+    span.className = match[1]
+      ? 'syntax-comment'
+      : match[2]
+        ? 'syntax-string'
+        : /^\d/.test(token)
+          ? 'syntax-number'
+          : 'syntax-keyword';
+    span.textContent = token;
+    codeElement.appendChild(span);
+    cursor = match.index + token.length;
+  }
+  codeElement.appendChild(document.createTextNode(source.slice(cursor)));
+}
+
+function appendCodeBlock(parent, language, codeText) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'code-block';
+  const toolbar = document.createElement('div');
+  toolbar.className = 'code-block-toolbar';
+  const label = document.createElement('span');
+  label.textContent = /^[a-zA-Z0-9_+-]{1,30}$/.test(language) ? language : 'Code';
+  toolbar.appendChild(label);
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.className = 'message-action';
+  copyButton.dataset.messageAction = 'copy-code';
+  copyButton.textContent = 'Copy code';
+  toolbar.appendChild(copyButton);
+
+  const pre = document.createElement('pre');
+  const code = document.createElement('code');
+  if (/^[a-zA-Z0-9_+-]{1,30}$/.test(language)) {
+    code.className = `language-${language.toLowerCase()}`;
+  }
+  appendHighlightedCode(code, codeText, language);
+  pre.appendChild(code);
+  wrapper.append(toolbar, pre);
+  parent.appendChild(wrapper);
+}
+
+function renderMarkdown(container, markdown) {
+  const text = typeof markdown === 'string' ? markdown : '';
+  const fencePattern = /```([^\n`]*)\n([\s\S]*?)```/g;
+  let cursor = 0;
+  let match;
+  while ((match = fencePattern.exec(text)) !== null) {
+    appendMarkdownBlocks(container, text.slice(cursor, match.index));
+    appendCodeBlock(container, match[1].trim(), match[2]);
+    cursor = match.index + match[0].length;
+  }
+  appendMarkdownBlocks(container, text.slice(cursor));
 }
 
 function appendQuizMessage(questions, sourceText = null) {
@@ -406,7 +884,18 @@ function saveRevisionPlan(title, tasks) {
 }
 
 function renderQuizVault() {
-  document.getElementById('quizVaultGrid').innerHTML = state.quizVault.map((q, idx) => `
+  const grid = document.getElementById('quizVaultGrid');
+  if (!state.quizVault.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-state-icon"><i class="fa-solid fa-trophy" aria-hidden="true"></i></span>
+        <h3>No saved tests yet</h3>
+        <p>Generated and completed tests will appear here.</p>
+        <button class="secondary-button" type="button" onclick="switchView('aiLab')">Explore quiz tools</button>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = state.quizVault.map((q, idx) => `
     <div class="vault-card">
       <div>
         <div class="vault-card-top">
@@ -432,7 +921,18 @@ window.retakeQuiz = function(idx) {
 };
 
 function renderNotesVault() {
-  document.getElementById('notesVaultGrid').innerHTML = state.notesVault.map(n => `
+  const grid = document.getElementById('notesVaultGrid');
+  if (!state.notesVault.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-state-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+        <h3>No notes yet</h3>
+        <p>Upload a PDF or TXT in Study Chat to get started.</p>
+        <button class="secondary-button" type="button" onclick="switchView('chat')">Open Study Chat</button>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = state.notesVault.map(n => `
     <div class="vault-card">
       <div>
         <div class="vault-card-top">
@@ -447,7 +947,18 @@ function renderNotesVault() {
 }
 
 function renderRevisionVault() {
-  document.getElementById('revisionVaultGrid').innerHTML = state.revisionPlans.map((plan, pIdx) => `
+  const grid = document.getElementById('revisionVaultGrid');
+  if (!state.revisionPlans.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-state-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+        <h3>No revision plans yet</h3>
+        <p>Create a plan from Study Chat when you are ready to organize a topic.</p>
+        <button class="secondary-button" type="button" onclick="switchView('chat')">Open Study Chat</button>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = state.revisionPlans.map((plan, pIdx) => `
     <div class="vault-card">
       <div>
         <div class="vault-card-top"><span>Study Checklist</span></div>
@@ -490,41 +1001,208 @@ function removeLoader(id) {
   if (el) el.remove();
 }
 
-function saveSessionTitle(title) {
-  if (!state.sessions.find(s => s.id === state.sessionId)) {
-    state.sessions.unshift({ id: state.sessionId, title: title.slice(0, 28) });
-    localStorage.setItem('studybuddy_sessions', JSON.stringify(state.sessions.slice(0, 15)));
+function renderHistory() {
+  sessionIdDisplay.textContent = state.conversationId
+    ? state.conversationId.slice(0, 8)
+    : state.sessionId;
+  historyList.replaceChildren();
+  if (!state.sessions.length) {
+    const empty = document.createElement('div');
+    empty.className = 'history-empty';
+    empty.textContent = loggedInUser ? 'No saved chats yet' : 'Sign in to sync your chats';
+    historyList.appendChild(empty);
+    updateConversationControls();
+    return;
+  }
+
+  state.sessions.slice(0, 50).forEach((conversation) => {
+    const item = document.createElement('div');
+    item.className = `history-item${conversation.id === state.conversationId ? ' active' : ''}`;
+    const selectButton = document.createElement('button');
+    selectButton.type = 'button';
+    selectButton.className = 'history-select-btn';
+    selectButton.dataset.conversationId = conversation.id;
+    selectButton.title = conversation.title;
+    selectButton.textContent = conversation.title;
+
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'history-delete-btn';
+    deleteButton.dataset.deleteConversationId = conversation.id;
+    deleteButton.setAttribute('aria-label', `Delete ${conversation.title}`);
+    deleteButton.title = 'Delete conversation';
+    deleteButton.textContent = '×';
+    item.append(selectButton, deleteButton);
+    historyList.appendChild(item);
+  });
+  updateConversationControls();
+}
+
+function updateConversationControls() {
+  const active = Boolean(state.conversationId);
+  conversationTitle.textContent = state.sessions.find(
+    (conversation) => conversation.id === state.conversationId
+  )?.title || 'New Chat';
+  clearConversationBtn.disabled = !active || state.messages.length === 0 || state.isSending;
+  deleteConversationBtn.disabled = !active || state.isSending;
+  sendStudyBtn.disabled = state.isSending || state.isLoadingConversation;
+}
+
+function renderConversationMessages(messages) {
+  state.messages = messages;
+  messagesContainer.replaceChildren();
+  welcomeScreen.style.display = messages.length ? 'none' : 'block';
+  chatFeed.classList.toggle('has-messages', messages.length > 0);
+  messages.forEach((message, index) => {
+    if (message.role === 'user') {
+      appendUserMessage(message.content, message.createdAt, message.id);
+      return;
+    }
+    const previousMessage = messages[index - 1];
+    appendAIMessage(
+      message.content,
+      null,
+      null,
+      message.createdAt,
+      message.id,
+      previousMessage?.role === 'user' ? previousMessage.id : null
+    );
+  });
+  updateConversationControls();
+}
+
+async function selectConversation(id) {
+  if (!loggedInUser || id === state.conversationId || state.isLoadingConversation || state.isSending) return;
+  const accountId = state.accountId;
+  state.conversationId = id;
+  state.isLoadingConversation = true;
+  clearCurrentConversationView();
+  conversationTitle.textContent = state.sessions.find((item) => item.id === id)?.title || 'Loading…';
+  renderHistory();
+  switchView('chat');
+  sendStudyBtn.disabled = true;
+
+  try {
+    const data = await requestApi(`/api/study/conversations/${encodeURIComponent(id)}`);
+    if (state.accountId !== accountId || state.conversationId !== id) return;
+    const conversation = data.conversation;
+    state.sessions = [
+      conversation,
+      ...state.sessions.filter((item) => item.id !== conversation.id),
+    ];
+    conversationTitle.textContent = conversation.title;
+    state.sessionId = 'sess_' + Math.random().toString(36).substring(2, 9);
+    renderConversationMessages(conversation.messages);
+  } catch (error) {
+    if (state.accountId === accountId && state.conversationId === id) {
+      state.conversationId = null;
+      clearCurrentConversationView();
+      appendChatError(error.message || 'Unable to load this conversation.');
+      updateConversationControls();
+    }
+  } finally {
+    state.isLoadingConversation = false;
+    setChatBusy(false);
     renderHistory();
   }
 }
 
-function renderHistory() {
-  sessionIdDisplay.textContent = state.sessionId;
-  historyList.innerHTML = state.sessions.length
-    ? state.sessions.map(s => `
-        <div class="history-item ${s.id === state.sessionId ? 'active' : ''}">
-          <i class="fa-regular fa-message"></i>
-          <span>${escapeHTML(s.title)}</span>
-        </div>
-      `).join('')
-    : `<div style="font-size:0.75rem; color:var(--text-dim); padding:0.4rem;">No recent chats</div>`;
+async function createNewConversation() {
+  if (state.isSending || state.isLoadingConversation) return;
+  switchView('chat');
+  state.sessionId = 'sess_' + Math.random().toString(36).substring(2, 9);
+  state.conversationId = null;
+  clearCurrentConversationView();
+  renderHistory();
+  conversationTitle.textContent = 'New Chat';
+  updateConversationControls();
+  if (!loggedInUser) {
+    notifyAuthentication('Sign in to save and use AI chat.', 'info');
+    openAuthModal('login');
+    return;
+  }
+
+  const accountId = state.accountId;
+  newSessionBtn.disabled = true;
+  try {
+    const data = await requestApi('/api/study/conversations', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    if (state.accountId !== accountId) return;
+    state.conversationId = data.conversation.id;
+    state.sessions.unshift(data.conversation);
+    renderHistory();
+  } catch (error) {
+    appendChatError(error.message || 'Unable to create a conversation.');
+  } finally {
+    newSessionBtn.disabled = false;
+  }
 }
+
+async function deleteConversation(id) {
+  if (!loggedInUser) return;
+  const accountId = state.accountId;
+  try {
+    await requestApi(`/api/study/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (state.accountId !== accountId) return;
+    state.sessions = state.sessions.filter((item) => item.id !== id);
+    if (state.conversationId === id) {
+      state.conversationId = null;
+      clearCurrentConversationView();
+      const next = state.sessions[0];
+      if (next) await selectConversation(next.id);
+    }
+    renderHistory();
+  } catch (error) {
+    notifyAuthentication(error.message || 'Unable to delete this conversation.', 'error');
+  }
+}
+
+historyList.addEventListener('click', (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target) return;
+  const deleteButton = target.closest('[data-delete-conversation-id]');
+  if (deleteButton) {
+    deleteConversation(deleteButton.dataset.deleteConversationId);
+    return;
+  }
+  const selectButton = target.closest('[data-conversation-id]');
+  if (selectButton) selectConversation(selectButton.dataset.conversationId);
+});
+
+deleteConversationBtn.addEventListener('click', () => {
+  if (state.conversationId) deleteConversation(state.conversationId);
+});
+
+clearConversationBtn.addEventListener('click', async () => {
+  if (!state.conversationId || !loggedInUser || state.isSending) return;
+  try {
+    const data = await requestApi(
+      `/api/study/conversations/${encodeURIComponent(state.conversationId)}/clear`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+    state.sessions = [
+      data.conversation,
+      ...state.sessions.filter((item) => item.id !== data.conversation.id),
+    ];
+    state.messages = [];
+    conversationTitle.textContent = data.conversation.title;
+    clearCurrentConversationView();
+    renderHistory();
+  } catch (error) {
+    notifyAuthentication(error.message || 'Unable to clear this conversation.', 'error');
+  }
+});
 
 function updateVaultBadges() {
-  document.getElementById('quizCountLabel').textContent = `${state.quizVault.length} saved tests`;
-  document.getElementById('notesCountLabel').textContent = `${state.notesVault.length} uploaded files`;
+  const quizCount = document.getElementById('quizCountLabel');
+  const notesCount = document.getElementById('notesCountLabel');
+  if (quizCount) quizCount.textContent = `${state.quizVault.length} saved tests`;
+  if (notesCount) notesCount.textContent = `${state.notesVault.length} uploaded files`;
 }
 
-newSessionBtn.addEventListener('click', () => {
-  state.sessionId = 'sess_' + Math.random().toString(36).substring(2, 9);
-  state.uploadedNotesName = null;
-  attachmentsBar.style.display = 'none';
-  messagesContainer.innerHTML = '';
-  welcomeScreen.style.display = 'block';
-  chatFeed.classList.remove('has-messages');
-  switchView('chat');
-  renderHistory();
-});
+newSessionBtn.addEventListener('click', createNewConversation);
 
 function markBackendLive() {
   const badge = document.getElementById('backendStatus');
@@ -548,36 +1226,111 @@ studyPromptInput.addEventListener('input', function () {
 renderHistory();
 updateVaultBadges();
 
-// ==================== GMAIL & GOOGLE AUTHENTICATION ====================
-let currentAuthMode = 'login';
-let pendingOtpEmail = '';
-let loggedInUser = null;
+// ==================== ACCOUNT AUTHENTICATION ====================
 
 function getAuthToken() {
   return localStorage.getItem('studybuddy_token');
+}
+
+function getLegacyAuthHeaders() {
+  const token = getAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function setAuthenticatedUser(user) {
+  loggedInUser = user
+    ? {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt,
+      }
+    : null;
+  updateTopbarAuthUI();
+  window.dispatchEvent(new CustomEvent('studybuddy:auth-change', {
+    detail: { user: loggedInUser },
+  }));
+}
+
+async function syncChatAccount(user) {
+  const accountId = user?.id ?? null;
+  if (state.accountId === accountId) return;
+  const generation = ++state.accountLoadGeneration;
+  state.accountId = accountId;
+  state.isSending = false;
+  state.isLoadingConversation = false;
+  state.sessions = [];
+  state.conversationId = null;
+  clearCurrentConversationView();
+  renderHistory();
+  conversationTitle.textContent = 'New Chat';
+
+  if (!user) return;
+  try {
+    const data = await requestApi('/api/study/conversations');
+    if (generation !== state.accountLoadGeneration || state.accountId !== accountId) return;
+    state.sessions = data.conversations;
+    renderHistory();
+    if (state.sessions.length) {
+      await selectConversation(state.sessions[0].id);
+    } else {
+      updateConversationControls();
+    }
+  } catch (error) {
+    if (generation !== state.accountLoadGeneration || state.accountId !== accountId) return;
+    state.sessions = [];
+    renderHistory();
+    notifyAuthentication(error.message || 'Unable to load your saved conversations.', 'error');
+  }
+}
+
+window.addEventListener('studybuddy:auth-change', (event) => {
+  syncChatAccount(event.detail?.user || null);
+});
+
+window.getCurrentStudyBuddyUser = () => loggedInUser;
+window.setCurrentStudyBuddyUser = setAuthenticatedUser;
+
+function notifyAuthentication(message, type = 'info') {
+  window.dispatchEvent(new CustomEvent('studybuddy:toast', {
+    detail: { message, type },
+  }));
 }
 
 function updateTopbarAuthUI() {
   const btn = document.getElementById('openAuthBtn');
   const label = document.getElementById('authBtnLabel');
   if (!btn || !label) return;
+  const actionIcon = btn.querySelector('i');
 
   if (loggedInUser) {
-    label.textContent = `${loggedInUser.name} (Logout)`;
+    label.textContent = 'Sign Out';
+    if (actionIcon) actionIcon.className = 'fa-solid fa-right-from-bracket';
+    btn.setAttribute('aria-label', `Sign out ${loggedInUser.name}`);
     btn.style.background = 'rgba(255,255,255,0.08)';
     btn.style.borderColor = 'rgba(139,92,246,0.5)';
   } else {
     label.textContent = 'Sign In';
+    if (actionIcon) actionIcon.className = 'fa-solid fa-right-to-bracket';
+    btn.setAttribute('aria-label', 'Sign in');
     btn.style.background = 'linear-gradient(135deg,#8b5cf6,#6366f1)';
+    btn.style.borderColor = '';
   }
 }
 
-function handleAuthBtnClick() {
+async function handleAuthBtnClick() {
   if (loggedInUser) {
-    if (confirm(`Logged in as ${loggedInUser.email}. Logout karna chahte hain?`)) {
-      localStorage.removeItem('studybuddy_token');
-      loggedInUser = null;
-      updateTopbarAuthUI();
+    if (confirm(`You are signed in as ${loggedInUser.email}. Sign out?`)) {
+      try {
+        const response = await fetch('/api/auth/logout', { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to sign out.');
+        localStorage.removeItem('studybuddy_token');
+        setAuthenticatedUser(null);
+        notifyAuthentication('You have signed out.', 'success');
+      } catch (error) {
+        notifyAuthentication(error.message || 'Unable to sign out. Please try again.', 'error');
+      }
     }
   } else {
     openAuthModal('login');
@@ -587,6 +1340,11 @@ function handleAuthBtnClick() {
 function openAuthModal(mode = 'login') {
   document.getElementById('authModal').style.display = 'flex';
   switchAuthTab(mode);
+  if (authConfigurationError) {
+    const feedback = document.getElementById('authFeedback');
+    feedback.style.color = '#f87171';
+    feedback.textContent = authConfigurationError;
+  }
 }
 
 function closeAuthModal() {
@@ -608,25 +1366,33 @@ function toggleAuthPassword() {
 
 function switchAuthTab(mode) {
   currentAuthMode = mode;
-  document.getElementById('authFeedback').textContent = '';
-  document.getElementById('authOtpForm').style.display = 'none';
-  document.getElementById('authMainForm').style.display = 'flex';
+  const feedback = document.getElementById('authFeedback');
+  feedback.textContent = '';
+  feedback.style.color = '#f87171';
 
   const isSignUp = mode === 'signup';
   const nameWrap = document.getElementById('authNameWrap');
   const nameInput = document.getElementById('authNameInput');
+  const confirmWrap = document.getElementById('authConfirmPassWrap');
+  const confirmInput = document.getElementById('authConfirmPassInput');
+  const passwordInput = document.getElementById('authPassInput');
   nameWrap.style.display = isSignUp ? 'flex' : 'none';
   nameInput.required = isSignUp;
+  confirmWrap.style.display = isSignUp ? 'flex' : 'none';
+  confirmInput.required = isSignUp;
+  passwordInput.minLength = isSignUp ? 8 : 1;
+  passwordInput.autocomplete = isSignUp ? 'new-password' : 'current-password';
 
   document.getElementById('authModalTitle').textContent = isSignUp ? 'Create Account' : 'Welcome Back';
   document.getElementById('authModalSub').textContent = isSignUp
-    ? 'Sign up with your Name, Gmail & Password'
-    : 'Login with your verified Gmail account';
-  document.getElementById('authActionBtn').textContent = isSignUp ? 'Verify Gmail via OTP' : 'Login';
+    ? 'Create an account with your name, email, and password'
+    : 'Sign in to your account';
+  document.getElementById('authActionBtn').textContent = isSignUp ? 'Create Account' : 'Sign In';
 
   document.getElementById('tabLoginBtn').classList.toggle('active', !isSignUp);
   document.getElementById('tabSignupBtn').classList.toggle('active', isSignUp);
 }
+
 async function handleAuthSubmit(e) {
   e.preventDefault();
   const feedback = document.getElementById('authFeedback');
@@ -636,13 +1402,24 @@ async function handleAuthSubmit(e) {
   const name = document.getElementById('authNameInput').value.trim();
   const email = document.getElementById('authEmailInput').value.trim();
   const password = document.getElementById('authPassInput').value;
+  const confirmPassword = document.getElementById('authConfirmPassInput').value;
+  if (currentAuthMode === 'signup' && password !== confirmPassword) {
+    feedback.textContent = 'Password and confirmation do not match.';
+    return;
+  }
 
   const url = currentAuthMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+  const submitButton = document.getElementById('authActionBtn');
+  submitButton.disabled = true;
   try {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({
+        ...(currentAuthMode === 'signup' ? { name, confirmPassword } : {}),
+        email,
+        password,
+      }),
     });
     const data = await res.json();
 
@@ -651,50 +1428,14 @@ async function handleAuthSubmit(e) {
       return;
     }
 
-    if (data.requiresOtp) {
-      pendingOtpEmail = data.email;
-      document.getElementById('authMainForm').style.display = 'none';
-      document.getElementById('authOtpForm').style.display = 'flex';
-      feedback.style.color = '#4ade80';
-      feedback.textContent = 'OTP sent! Check your Gmail inbox or VS Code terminal.';
-      return;
-    }
-
-    localStorage.setItem('studybuddy_token', data.token);
-    loggedInUser = data.user;
-    updateTopbarAuthUI();
+    if (!data.user) throw new Error('The server did not return an account profile.');
+    localStorage.removeItem('studybuddy_token');
+    setAuthenticatedUser(data.user);
     closeAuthModal();
   } catch (err) {
-    feedback.textContent = 'Server se connect nahi ho paya.';
-  }
-}
-
-async function handleOtpSubmit(e) {
-  e.preventDefault();
-  const feedback = document.getElementById('authFeedback');
-  feedback.style.color = '#f87171';
-  feedback.textContent = '';
-
-  const otp = document.getElementById('authOtpCode').value.trim();
-  try {
-    const res = await fetch('/api/auth/verify-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: pendingOtpEmail, otp }),
-    });
-    const data = await res.json();
-
-    if (!res.ok) {
-      feedback.textContent = data.error || 'Invalid OTP';
-      return;
-    }
-
-    localStorage.setItem('studybuddy_token', data.token);
-    loggedInUser = data.user;
-    updateTopbarAuthUI();
-    closeAuthModal();
-  } catch {
-    feedback.textContent = 'OTP verify karte waqt error aaya.';
+    feedback.textContent = err.message || 'Unable to connect to the server.';
+  } finally {
+    submitButton.disabled = false;
   }
 }
 
@@ -711,38 +1452,44 @@ async function handleGoogleCredential(response) {
       feedback.textContent = data.error || 'Google login failed';
       return;
     }
-    localStorage.setItem('studybuddy_token', data.token);
-    loggedInUser = data.user;
-    updateTopbarAuthUI();
+    if (!data.user) throw new Error('The server did not return an account profile.');
+    localStorage.removeItem('studybuddy_token');
+    setAuthenticatedUser(data.user);
     closeAuthModal();
-  } catch {
-    feedback.textContent = 'Google Sign-In error.';
+  } catch (error) {
+    feedback.textContent = error.message || 'Google sign-in could not be completed.';
   }
 }
 
 async function initAuthSystem() {
-  // 1. Check saved session
   const token = getAuthToken();
-  if (token) {
-    try {
-      const res = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        loggedInUser = data.user;
-      } else {
-        localStorage.removeItem('studybuddy_token');
-      }
-    } catch {}
+  try {
+    const res = await fetch('/api/auth/me', {
+      headers: getLegacyAuthHeaders(),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (token) localStorage.removeItem('studybuddy_token');
+      setAuthenticatedUser(data.user);
+    } else if (res.status === 401) {
+      localStorage.removeItem('studybuddy_token');
+      setAuthenticatedUser(null);
+    } else {
+      throw new Error(`Account check failed (${res.status}).`);
+    }
+  } catch (error) {
+    if (token) notifyAuthentication('Could not verify the saved sign-in. Please check your connection.', 'error');
+    console.error('Unable to verify the current account:', error.message);
   }
-  updateTopbarAuthUI();
+  if (!loggedInUser) updateTopbarAuthUI();
 
-  // 2. Render Google button if GOOGLE_CLIENT_ID is configured
   try {
     const cfgRes = await fetch('/api/auth/config');
     const cfg = await cfgRes.json();
-    if (cfg.googleClientId && window.google?.accounts?.id) {
+    authConfigurationError = cfg.authAvailable
+      ? ''
+      : 'Sign-in is not configured yet. Ask the administrator to set JWT_SECRET on the server.';
+    if (cfg.authAvailable && cfg.googleClientId && window.google?.accounts?.id) {
       google.accounts.id.initialize({
         client_id: cfg.googleClientId,
         callback: handleGoogleCredential,
@@ -757,7 +1504,9 @@ async function initAuthSystem() {
       document.getElementById('googleBtnContainer').style.display = 'none';
       document.getElementById('authDivider').style.display = 'none';
     }
-  } catch {}
+  } catch (error) {
+    console.error('Unable to load authentication configuration:', error.message);
+  }
 }
 
 window.addEventListener('DOMContentLoaded', initAuthSystem);

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="ui.css" />
 </head>
 <body>
   <!-- Animated Cosmic Aurora Background -->
@@ -20,8 +21,9 @@
   </div>
 
   <div class="app-shell">
+    <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
     <!-- ==================== MINI-RAIL + EXPANDABLE SIDEBAR ==================== -->
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar expanded" id="sidebar" aria-label="Main navigation">
       <!-- Top Toggle & Brand -->
       <div class="sidebar-header">
         <button class="rail-icon-btn toggle-btn" id="toggleSidebarBtn" title="Expand / Collapse Sidebar">
@@ -39,44 +41,45 @@
         <span class="expand-only">New Chat</span>
       </button>
 
-      <!-- Workspace Sections -->
-      <nav class="sidebar-nav">
-        <span class="nav-group-label expand-only">WORKSPACE</span>
-
-        <button class="nav-item active" data-view="chat" data-tooltip="Study Chat">
+      <nav class="sidebar-nav" aria-label="Workspace sections">
+        <span class="nav-group-label expand-only">STUDY WORKSPACE</span>
+        <button class="nav-item active" data-view="dashboard" data-tooltip="Dashboard" aria-current="page">
+          <div class="nav-icon"><i class="fa-solid fa-house"></i></div>
+          <div class="nav-text expand-only"><strong>Dashboard</strong><small>Your learning overview</small></div>
+        </button>
+        <button class="nav-item" data-view="chat" data-tooltip="Simple Chat">
           <div class="nav-icon"><i class="fa-solid fa-comment-dots"></i></div>
-          <div class="nav-text expand-only">
-            <strong>Study Chat</strong>
-            <small>Ask &amp; learn</small>
-          </div>
+          <div class="nav-text expand-only"><strong>Simple Chat</strong><small>Ask &amp; learn</small></div>
         </button>
-
-        <button class="nav-item" data-view="quizzes" data-tooltip="Tests & Quizzes">
-          <div class="nav-icon"><i class="fa-solid fa-trophy"></i></div>
-          <div class="nav-text expand-only">
-            <strong>Tests &amp; Quizzes</strong>
-            <small id="quizCountLabel">Past scores &amp; retakes</small>
-          </div>
+        <button class="nav-item" data-view="aiLab" data-tooltip="AI Lab">
+          <div class="nav-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+          <div class="nav-text expand-only"><strong>AI Lab</strong><small>Study tools</small></div>
         </button>
-
-        <button class="nav-item" data-view="notes" data-tooltip="Uploaded PDFs & Notes">
-          <div class="nav-icon"><i class="fa-solid fa-file-pdf"></i></div>
-          <div class="nav-text expand-only">
-            <strong>PDFs &amp; Notes</strong>
-            <small id="notesCountLabel">Summaries &amp; files</small>
-          </div>
+        <button class="nav-item" data-view="academic" data-tooltip="Academic Tracker">
+          <div class="nav-icon"><i class="fa-solid fa-chart-line"></i></div>
+          <div class="nav-text expand-only"><strong>Academic Tracker</strong><small>Progress &amp; results</small></div>
         </button>
-
+        <button class="nav-item" data-view="roadmap" data-tooltip="Skill Roadmap">
+          <div class="nav-icon"><i class="fa-solid fa-route"></i></div>
+          <div class="nav-text expand-only"><strong>Skill Roadmap</strong><small>Build future skills</small></div>
+        </button>
+        <button class="nav-item" data-view="wellness" data-tooltip="Health & Wellness">
+          <div class="nav-icon"><i class="fa-solid fa-heart"></i></div>
+          <div class="nav-text expand-only"><strong>Health &amp; Wellness</strong><small>Study-life balance</small></div>
+        </button>
+        <button class="nav-item" data-view="career" data-tooltip="Career Studio">
+          <div class="nav-icon"><i class="fa-solid fa-briefcase"></i></div>
+          <div class="nav-text expand-only"><strong>Career Studio</strong><small>Prepare with purpose</small></div>
+        </button>
         <button class="nav-item" data-view="revision" data-tooltip="Revision Planner">
           <div class="nav-icon"><i class="fa-solid fa-calendar-check"></i></div>
-          <div class="nav-text expand-only">
-            <strong>Revision Plan</strong>
-            <small>Study checklists</small>
-          </div>
+          <div class="nav-text expand-only"><strong>Revision Planner</strong><small>Stay on track</small></div>
         </button>
-
-        <!-- Recents Icon (Only visible when collapsed) -->
-        <button class="nav-item collapse-only" id="recentsRailBtn" data-tooltip="Recent Chats">
+        <button class="nav-item" data-view="settings" data-tooltip="Settings">
+          <div class="nav-icon"><i class="fa-solid fa-sliders"></i></div>
+          <div class="nav-text expand-only"><strong>Settings</strong><small>Personalize workspace</small></div>
+        </button>
+        <button class="nav-item collapse-only" id="recentsRailBtn" data-tooltip="Recent Chats" aria-label="Open chat">
           <div class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
         </button>
       </nav>
@@ -87,12 +90,13 @@
         <div class="history-list" id="historyList"></div>
       </div>
 
-      <!-- Footer Session Pill -->
       <div class="sidebar-footer">
-        <div class="session-pill" title="Active Session">
-          <span class="pulse-indicator"></span>
-          <span class="expand-only" id="sessionIdDisplay">sess_...</span>
-        </div>
+        <button class="sidebar-profile" id="sidebarProfileBtn" type="button" aria-label="Open account menu">
+          <span class="profile-avatar">S</span>
+          <span class="profile-copy expand-only"><strong id="sidebarUserName">Student account</strong><small id="sidebarUserEmail">Sign in to sync your work</small></span>
+          <i class="fa-solid fa-ellipsis expand-only" aria-hidden="true"></i>
+        </button>
+        <span class="session-pill" title="Active session"><span class="pulse-indicator"></span><span class="expand-only" id="sessionIdDisplay">sess_...</span></span>
       </div>
     </aside>
 
@@ -100,40 +104,94 @@
     <main class="main-stage">
       <!-- Top Bar -->
       <header class="minimal-topbar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation" aria-expanded="false">
+          <i class="fa-solid fa-bars"></i>
+        </button>
         <div class="topbar-brand-group">
           <div class="topbar-app-title">
             <span class="title-spark"><i class="fa-solid fa-graduation-cap"></i></span>
             <span class="app-name">AI Study Buddy</span>
           </div>
           <span class="divider-slash">/</span>
-          <div class="view-indicator" id="activeViewPill">
-            <i class="fa-solid fa-comment-dots"></i>
-            <span>Study Chat</span>
+          <div class="view-indicator" id="activeViewPill" aria-live="polite">
+            <i class="fa-solid fa-house" aria-hidden="true"></i>
+            <span>Dashboard</span>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <div class="status-chip" id="backendStatus">
-            <span class="chip-dot"></span> Demo Mode
+          <label class="global-search" for="globalSearchInput">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input id="globalSearchInput" type="search" placeholder="Search tools..." autocomplete="off" />
+            <kbd>⌘ K</kbd>
+          </label>
+          <div class="status-chip" id="backendStatus"><span class="chip-dot"></span> Workspace preview</div>
+          <div class="topbar-popover-wrap">
+            <button class="icon-action-btn" id="notificationBtn" type="button" aria-label="Notifications" aria-expanded="false">
+              <i class="fa-regular fa-bell"></i><span class="notification-dot"></span>
+            </button>
+            <div class="topbar-popover notification-popover" id="notificationPopover" hidden>
+              <strong>You're all caught up</strong><p>New learning updates will appear here.</p>
+            </div>
           </div>
 
-          <button id="openAuthBtn" class="topbar-auth-btn" onclick="handleAuthBtnClick()">
+          <button id="openAuthBtn" class="topbar-auth-btn" type="button" aria-label="Sign in" onclick="handleAuthBtnClick()">
             <i class="fa-solid fa-right-to-bracket"></i>
             <span id="authBtnLabel">Sign In</span>
           </button>
+          <div class="topbar-popover-wrap profile-wrap">
+            <button class="topbar-avatar" id="profileMenuBtn" type="button" aria-label="Open profile menu" aria-expanded="false">
+              <span class="profile-avatar">S</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="topbar-popover profile-popover" id="profilePopover" hidden>
+              <strong id="profileMenuName">Student account</strong>
+              <p id="profileMenuEmail">Sign in to sync your work</p>
+              <button type="button" data-view="settings"><i class="fa-solid fa-sliders"></i> Settings</button>
+              <button type="button" data-action="sign-in"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign in</button>
+            </div>
+          </div>
         </div>
       </header>
 
+      <section class="workspace-view active page-view" id="view-dashboard" aria-labelledby="dashboardTitle"></section>
+      <section class="workspace-view page-view" id="view-aiLab" aria-labelledby="aiLabTitle"></section>
+      <section class="workspace-view page-view" id="view-academic" aria-labelledby="academicTitle"></section>
+      <section class="workspace-view page-view" id="view-roadmap" aria-labelledby="roadmapTitle"></section>
+      <section class="workspace-view page-view" id="view-wellness" aria-labelledby="wellnessTitle"></section>
+      <section class="workspace-view page-view" id="view-career" aria-labelledby="careerTitle"></section>
+      <section class="workspace-view page-view" id="view-settings" aria-labelledby="settingsTitle"></section>
+
       <!-- ==================== VIEW 1: GEMINI-STYLE MINIMAL CHAT ==================== -->
-      <section class="workspace-view active" id="view-chat">
+      <section class="workspace-view" id="view-chat">
+        <div class="chat-heading">
+          <div>
+            <span class="eyebrow">CONVERSATION</span>
+            <h2 id="conversationTitle">New Chat</h2>
+          </div>
+          <div class="chat-heading-actions">
+            <button type="button" class="secondary-button" id="clearConversationBtn" disabled>
+              <i class="fa-solid fa-eraser" aria-hidden="true"></i> Clear
+            </button>
+            <button type="button" class="secondary-button destructive-action" id="deleteConversationBtn" disabled>
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete
+            </button>
+          </div>
+        </div>
         <div class="chat-scroll-area" id="chatFeed">
           <!-- Center Welcome -->
           <div class="minimal-hero" id="welcomeScreen">
             <div class="gem-orb">
               <i class="fa-solid fa-wand-magic-sparkles"></i>
             </div>
-            <h1>Hello, ready to study?</h1>
-            <p>Upload a PDF with <strong>+</strong> or ask anything below.</p>
+            <span class="eyebrow">YOUR STUDY SPACE</span>
+            <h1>Your AI Study Companion</h1>
+            <p>Ask questions, understand concepts, and learn something new.</p>
+            <div class="suggestion-grid" aria-label="Suggested prompts">
+              <button type="button" class="suggestion-card" data-prompt="Explain a difficult concept in simple terms."><i class="fa-solid fa-lightbulb"></i><span>Explain a difficult concept</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+              <button type="button" class="suggestion-card" data-prompt="Help me understand a programming concept with an example."><i class="fa-solid fa-code"></i><span>Understand programming</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+              <button type="button" class="suggestion-card" data-prompt="Help me prepare a focused study plan for my upcoming examination."><i class="fa-solid fa-book-open"></i><span>Prepare for an examination</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+              <button type="button" class="suggestion-card" data-prompt="Explain a technical topic with a practical example."><i class="fa-solid fa-microchip"></i><span>Explore a technical topic</span><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+            </div>
           </div>
 
           <!-- Conversation Feed -->
@@ -226,16 +284,39 @@
           <div class="vault-header">
             <div>
               <h2><i class="fa-solid fa-calendar-check"></i> Revision Planner</h2>
-              <p>Interactive study roadmaps generated from your chapters.</p>
+              <p>Organize focused review sessions around your study goals.</p>
             </div>
-            <button class="glow-action-btn" onclick="switchView('chat')">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> New Plan
+            <button class="glow-action-btn" type="button" data-go-view="chat">
+              <i class="fa-solid fa-plus"></i> Create a plan
             </button>
           </div>
-          <div class="cards-grid" id="revisionVaultGrid"></div>
+          <div class="revision-overview">
+            <article class="overview-card"><div class="overview-card-top"><span>Today's sessions</span><span class="overview-icon"><i class="fa-solid fa-sun"></i></span></div><strong class="metric-placeholder">—</strong><small>Not tracked yet</small></article>
+            <article class="overview-card"><div class="overview-card-top"><span>Upcoming</span><span class="overview-icon"><i class="fa-solid fa-calendar-day"></i></span></div><strong class="metric-placeholder">—</strong><small>No schedule connected</small></article>
+            <article class="overview-card"><div class="overview-card-top"><span>Completed</span><span class="overview-icon"><i class="fa-solid fa-circle-check"></i></span></div><strong class="metric-placeholder">—</strong><small>No sessions recorded</small></article>
+            <article class="overview-card"><div class="overview-card-top"><span>Topics to review</span><span class="overview-icon"><i class="fa-solid fa-book-open"></i></span></div><strong class="metric-placeholder">—</strong><small>Based on future activity</small></article>
+          </div>
+          <section class="panel-card revision-week">
+            <div class="section-heading"><div><span class="eyebrow">YOUR WEEK</span><h2>Weekly schedule</h2></div><span class="subtle-chip">No schedule yet</span></div>
+            <div class="week-days" aria-label="Weekly schedule preview">
+              <div><strong>Mon</strong><span>—</span></div><div><strong>Tue</strong><span>—</span></div><div><strong>Wed</strong><span>—</span></div><div><strong>Thu</strong><span>—</span></div><div><strong>Fri</strong><span>—</span></div><div><strong>Sat</strong><span>—</span></div><div><strong>Sun</strong><span>—</span></div>
+            </div>
+          </section>
+          <section class="revision-list">
+            <div class="section-heading"><div><span class="eyebrow">SAVED LOCALLY</span><h2>Your revision plans</h2></div></div>
+            <div class="cards-grid" id="revisionVaultGrid"></div>
+          </section>
         </div>
       </section>
     </main>
+  </div>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div class="modal-overlay" id="toolModal" hidden>
+    <section class="tool-modal" role="dialog" aria-modal="true" aria-labelledby="toolModalTitle">
+      <button class="modal-close" type="button" data-action="close-modal" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+      <div id="toolModalContent"></div>
+    </section>
   </div>
 
   <!-- ==================== ATTRACTIVE SPLIT SIGN IN / SIGN UP MODAL ==================== -->
@@ -264,14 +345,14 @@
       <div class="auth-form-side">
         <div class="auth-form-header">
           <h2 id="authModalTitle">Welcome Back</h2>
-          <p id="authModalSub">Sign in with your verified Gmail account</p>
+          <p id="authModalSub">Sign in to your account</p>
         </div>
 
         <!-- Continue with Google -->
         <div id="googleBtnContainer" class="google-btn-wrap"></div>
 
         <div id="authDivider" class="auth-divider">
-          <span>OR CONTINUE WITH GMAIL</span>
+          <span>OR CONTINUE WITH EMAIL</span>
         </div>
 
         <!-- Login / Sign Up Switcher -->
@@ -284,37 +365,36 @@
         <form id="authMainForm" class="auth-form" onsubmit="handleAuthSubmit(event)">
           <div id="authNameWrap" class="auth-input-group" style="display: none;">
             <i class="fa-regular fa-user"></i>
-            <input type="text" id="authNameInput" placeholder="Full Name" />
+            <input type="text" id="authNameInput" placeholder="Full Name" autocomplete="name" maxlength="80" />
           </div>
 
           <div class="auth-input-group">
             <i class="fa-regular fa-envelope"></i>
-            <input type="email" id="authEmailInput" placeholder="yourname@gmail.com" required />
+            <input type="email" id="authEmailInput" placeholder="Email address" autocomplete="email" maxlength="254" required />
           </div>
 
           <div class="auth-input-group">
             <i class="fa-solid fa-lock"></i>
-            <input type="password" id="authPassInput" placeholder="Password (min 6 characters)" required />
+            <input type="password" id="authPassInput" placeholder="Password (at least 8 characters)" autocomplete="current-password" required />
             <button type="button" class="toggle-pass-btn" onclick="toggleAuthPassword()" title="Show/Hide Password">
               <i id="passEyeIcon" class="fa-regular fa-eye"></i>
             </button>
           </div>
 
+          <div id="authConfirmPassWrap" class="auth-input-group" style="display: none;">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="authConfirmPassInput" placeholder="Confirm password" autocomplete="new-password" />
+          </div>
+
           <button type="submit" id="authActionBtn" class="auth-primary-btn">Login</button>
         </form>
 
-        <!-- OTP Verification Form -->
-        <form id="authOtpForm" class="auth-form" style="display: none;" onsubmit="handleOtpSubmit(event)">
-          <p class="auth-otp-hint">Enter the 6-digit verification code sent to your Gmail (or check terminal):</p>
-          <input type="text" id="authOtpCode" class="auth-otp-input" maxlength="6" placeholder="000000" required />
-          <button type="submit" class="auth-primary-btn success">Verify &amp; Complete Sign Up</button>
-        </form>
-
-        <p id="authFeedback" class="auth-feedback"></p>
+        <p id="authFeedback" class="auth-feedback" role="status" aria-live="polite"></p>
       </div>
     </div>
   </div>
 
   <script src="script.js"></script>
+  <script src="app-ui.js"></script>
 </body>
 </html>
